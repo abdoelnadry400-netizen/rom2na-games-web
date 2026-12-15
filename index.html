@@ -24,8 +24,21 @@ body{min-height:100vh;font-size:16px;line-height:1.55}
 .between{justify-content:space-between}
 .wrap{flex-wrap:wrap}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;margin:10px 0}
-.card.tap{cursor:pointer;transition:transform .12s}
-.card.tap:active{transform:scale(.985)}
+.card.tap{cursor:pointer;transition:transform .13s cubic-bezier(.2,.7,.3,1)}
+.card.tap:active{transform:scale(.97)}
+/* حركة: Fade + Rise + Stagger — منحنى واحد لكل حاجة */
+@keyframes rgRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.rise{animation:rgRise .38s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+.btn,.chip,.opt,.gcard,.tab{transition:transform .13s cubic-bezier(.2,.7,.3,1),background .2s}
+.btn:active:not(:disabled),.chip:active,.opt:active,.gcard:active{transform:scale(.97)}
+/* خط تحت اسم التطبيق بيتمدد لحد عرض الاسم */
+@keyframes rgGrow{from{width:0}to{width:100%}}
+h1.appname{display:inline-block}
+h1.appname .ul{display:block;height:2px;border-radius:2px;background:currentColor;width:100%;margin-top:3px;animation:rgGrow .38s cubic-bezier(.2,.7,.3,1) .3s backwards}
+/* تقليل الحركة: يلغي كل الأنيميشن والانتقالات */
+html.nomotion .rise{animation:none!important}
+html.nomotion h1.appname .ul{animation:none!important;width:100%}
+html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
 h1,h2,h3{margin:0;font-weight:700}
 h1{font-size:20px}
 h2{font-size:17px}
@@ -205,6 +218,7 @@ const S = {
   theme: localStorage.getItem('rg-theme') || 'dark',
   font: parseFloat(localStorage.getItem('rg-font') || '1'),
   log: JSON.parse(localStorage.getItem('rg-log') || '[]'),
+  motion: localStorage.getItem('rg-motion') !== 'off',
   game: null,
   filter: 'الكل'
 };
@@ -213,6 +227,41 @@ function addLog(game, detail, score) {
   S.log.unshift({ t: Date.now(), game, detail, score });
   S.log = S.log.slice(0, 120);
   saveLog();
+}
+function applyMotion() {
+  document.documentElement.classList.toggle('nomotion', !S.motion);
+}
+function toggleMotion() {
+  S.motion = !S.motion;
+  localStorage.setItem('rg-motion', S.motion ? 'on' : 'off');
+  applyMotion();
+  renderSettings();
+  toast(S.motion ? 'الحركة رجعت' : 'تقليل الحركة اتفعّل');
+}
+/* يضيف حركة الظهور لعناصر الشاشة بالترتيب (Stagger) */
+function staggerize(root) {
+  if (!S.motion) return;
+  let i = 0;
+  const put = (n, k) => { n.classList.add('rise'); n.style.setProperty('--i', String(Math.min(k, 8))); };
+  [...root.children].forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.classList.contains('grid')) {
+      [...n.children].forEach((c, j) => put(c, i + j));
+      i += Math.min(n.children.length, 9);
+    } else if (n.matches('.hdr,.card,.opt,.chips,.row,.btn,.huge,.big')) {
+      put(n, i++);
+    }
+  });
+}
+function watchMotion() {
+  const obs = new MutationObserver(muts => {
+    const seen = new Set();
+    muts.forEach(m => {
+      const t = m.target.nodeType === 1 ? m.target.closest('.screen') : null;
+      if (t && !seen.has(t)) { seen.add(t); staggerize(t); }
+    });
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 }
 function applyTheme() {
   const dark = S.theme === 'dark' || (S.theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches);
@@ -263,7 +312,7 @@ const gameById = id => GAMES.find(g => g.id === id);
 
 /* ---------- layout pieces ---------- */
 function headerCard(sub) {
-  return `<div class="hdr"><div class="av">🎲</div><div style="flex:1"><h1>رمان جيمز</h1><div class="small">${esc(sub)}</div></div></div>`;
+  return `<div class="hdr"><div class="av">🎲</div><div style="flex:1"><h1 class="appname">رمان جيمز<span class="ul"></span></h1><div class="small">${esc(sub)}</div></div></div>`;
 }
 function gameCard(g) {
   return `<div class="gcard ${g.web ? '' : 'soon'}" onclick="openGame('${g.id}')">
@@ -310,6 +359,7 @@ function renderSettings() {
   el('s-settings').innerHTML = `<div style="margin:14px 2px 4px"><h1>الإعدادات</h1><div class="small">شكل التطبيق</div></div>
     <div class="card"><h3>الوضع</h3><div class="chips" style="margin-top:8px">${t('system', 'النظام')}${t('dark', 'داكن')}${t('light', 'فاتح')}</div></div>
     <div class="card"><h3>حجم الخط</h3><div class="chips" style="margin-top:8px">${f(0.9, 'صغير')}${f(1, 'متوسط')}${f(1.1, 'كبير')}${f(1.2, 'أكبر')}</div></div>
+    <div class="card tap" onclick="toggleMotion()"><div class="row between"><div><h3>تقليل الحركة</h3><div class="small">بيوقف الأنيميشن في التطبيق</div></div><span class="small">${S.motion ? 'مقفول' : 'مفعّل'}</span></div></div>
     <div class="card"><h3>السجل</h3><p>فيه ${S.log.length} جولة محفوظة على الجهاز.</p><button class="btn ghost" onclick="clearLog()">امسح السجل</button></div>
     <div class="card"><h3>عن التطبيق</h3><p>رمان جيمز — ٣٣ لعبة مصرية تتلعب أوفلاين من غير نت. النسخة دي معاينة على المتصفح فيها ${GAMES.filter(g => g.web).length} ألعاب، والباقي في تطبيق الأندرويد.</p></div>`;
 }
@@ -367,6 +417,8 @@ function renderTabs() {
 
 /* ---------- boot ---------- */
 applyTheme();
+applyMotion();
+watchMotion();
 go('home');
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (S.theme === 'system') applyTheme(); });
 

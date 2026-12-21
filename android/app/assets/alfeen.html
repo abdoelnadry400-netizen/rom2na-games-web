@@ -9595,7 +9595,8 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     var done=(match[0]>=152||match[1]>=152);
     shell(el,"<div class='b1t'>حساب اليد</div>"+
       (kabMsg?"<p class='b1m'>"+kabMsg+"</p>":"")+
-      "<p class='b1m'>بُنط الورق: إنتوا <b>"+ar(raw[0])+"</b> — الخصوم <b>"+ar(raw[1])+"</b> (من "+ar(total)+")</p>"+
+      "<p class='b1m'>بُنط الورق: إنتوا <b>"+ar(raw[0])+"</b> — الخصوم <b>"+ar(raw[1])+"</b></p>"+
+      "<p class='b1m'>المجموع <b>"+ar(raw[0]+raw[1])+"</b> من "+ar(total)+" (منها +"+ar(10)+" لآخر أكلة)</p>"+
       (add[0]||add[1]?"<p class='b1m'>مشاريع: إنتوا <b>"+ar(add[0])+"</b> — الخصوم <b>"+ar(add[1])+"</b></p>":"")+
       "<p class='b1r'>نقط اليد: إنتوا <b>"+ar(gained[0])+"</b> — الخصوم <b>"+ar(gained[1])+"</b></p>"+
       "<p class='b1m'>الصكة: "+ar(match[0])+" — "+ar(match[1])+"</p>"+

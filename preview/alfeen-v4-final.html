@@ -9484,8 +9484,12 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     var balA=hasBaloot(hands[0],trump)||hasBaloot(hands[1],trump);
     var raw=[bunt[0],bunt[1]];
     var add=[0,0];
+    /* الفريق اللي عنده أعلى مشروع بياخد كل مشاريع الفريقين */
+    var sumA=0, sumB=0;
+    [hands[0],hands[1]].forEach(function(h){ var b=bestProject(h,mode); if(b)sumA+=b.val });
+    [hands[2],hands[3]].forEach(function(h){ var b=bestProject(h,mode); if(b)sumB+=b.val });
     if(pTeamA||pTeamB){
-      if(pTeamA&&(!pTeamB||pTeamA.val>=pTeamB.val))add[0]+=pTeamA.val; else add[1]+=pTeamB.val;
+      if(pTeamA&&(!pTeamB||pTeamA.val>=pTeamB.val))add[0]+=sumA+sumB; else add[1]+=sumA+sumB;
     }
     if(mode==="hokum"&&balA)add[0]+=2;
     var total=(mode==="hokum")?162:130;
@@ -9496,10 +9500,16 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     }
     var cap=(mode==="hokum")?16:26;
     var buyerBunt=(buyer%2===0)?aB:bB, oppBunt=(buyer%2===0)?bB:aB;
-    var buyerPts=conv(buyerBunt,mode), oppPts=conv(oppBunt,mode);
-    if(buyerPts<=oppPts){ buyerPts=0; oppPts=cap }
     var gained=[0,0];
-    if(buyer%2===0){ gained[0]=buyerPts; gained[1]=oppPts } else { gained[0]=oppPts; gained[1]=buyerPts }
+    if(aB===0||bB===0){
+      /* كبووت: فريق أخد كل الأكلات — التاني صفر */
+      var kab=(mode==="hokum")?44:25;
+      if(aB>bB) gained[0]=kab; else gained[1]=kab;
+    }else{
+      var buyerPts=conv(buyerBunt,mode), oppPts=conv(oppBunt,mode);
+      if(buyerPts<=oppPts){ buyerPts=0; oppPts=cap }
+      if(buyer%2===0){ gained[0]=buyerPts; gained[1]=oppPts } else { gained[0]=oppPts; gained[1]=buyerPts }
+    }
     match[0]+=gained[0]; match[1]+=gained[1];
     var done=(match[0]>=152||match[1]>=152);
     shell(el,"<div class='b1t'>حساب اليد</div>"+

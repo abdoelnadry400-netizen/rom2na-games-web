@@ -23,11 +23,23 @@ The first run downloads the Android command line tools + platform 34 + build-too
 
 1. Bump `version.properties` (`VERSION_CODE` must always increase).
 2. Run the build (or let `.github/workflows/android.yml` do it on push).
-3. Send the new APK. It installs over the old one without uninstalling, because it is
-   signed with the same key in `keystore/alfeen-release.keystore`.
+3. Send the new APK. It installs over the old one without uninstalling, as long as it is
+   signed with the same key.
+
+**The keystore is not in this repo and is not in the source zip.** Keep your own copy
+outside the project and pass it to the build through environment variables:
+
+```bash
+ALFEEN_KS=/path/to/alfeen-release.keystore \
+ALFEEN_KS_PASS='…' ALFEEN_KS_ALIAS=alfeen \
+./build.sh ../../preview/alfeen-v4-final.html
+```
+
+In CI the key comes from the repo secrets `ALFEEN_KEYSTORE_B64`,
+`ALFEEN_KEYSTORE_PASSWORD` and `ALFEEN_KEY_ALIAS`.
 
 **Do not lose or regenerate the keystore.** A build signed with a different key cannot
-install over an existing install — the user would have to uninstall first.
-
-The keystore is committed so builds are reproducible. It is a test/app-signing key for a
-sideloaded app; keep the repo private if you don't want anyone able to sign as this app.
+install over an existing install — the user would have to uninstall first. The certificate
+of the current key has SHA-256 fingerprint
+`E2:0C:5A:16:0F:0F:67:2F:FD:C6:42:A0:BA:25:0F:75:44:A7:47:3C:F2:AB:22:48:34:19:1D:21:74:9E:88:3D`
+(`CN=Abdulrhman Rom2na`).

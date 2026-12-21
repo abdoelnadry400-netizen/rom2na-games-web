@@ -10546,7 +10546,7 @@ G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:fu
     cv.onpointerdown=function(e){
       var r=cv.getBoundingClientRect();
       var x=(e.clientX-r.left)*(W/r.width), y=(e.clientY-r.top)*(H/r.height);
-      aim={x:x,y:y}; draw(ctx); shoot(x,y);
+      shoot(x,y);
     };
     draw(ctx);
   }

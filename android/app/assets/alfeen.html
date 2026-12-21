@@ -1026,8 +1026,12 @@ function playDirect(g,mode){
   ov(cardHTML({t:g.e+" "+g.n,sub:twoP?"لاعبين على نفس الموبايل":"الروبوت: "+LV[bot],big:twoP?"👥":"🤖",h3:"مستعد؟",p:twoP?"سلّم الموبايل لصاحبك، وكل واحد يختار في السر":"هتلعب ضد الروبوت، كل واحد في دوره",btn:"جاهز، ابدأ 👇",id:"gs"}));
   $("#cl").onclick=function(){info(g)};
   $("#gs").onclick=function(){
-    if(window.NGU&&window.NGU.players&&!window.__pcSkip){ window.__pcSkip=1; NGU.players(g,function(){ window.__pcSkip=0; $("#gs").click() }); return }
-    window.__pcSkip=0;
+    if(window.NGU&&window.NGU.players&&this.dataset.pc!=='2'){
+      this.dataset.pc='2';
+      NGU.players(g,function(){ var b=document.getElementById('gs'); if(b){ b.dataset.pc='2'; b.click() } });
+      return;
+    }
+    this.dataset.pc='';
     ov("<div id='ar'></div>");
     $("#cl").onclick=function(){info(g)};
     if(twoP&&hasDuo){DUOF[g.id]($("#ar"));return}
@@ -3660,6 +3664,29 @@ html[dir=ltr] .pfsw.on span{transform:translateX(19px)}
 .pcn.on{background:#3FC9AC;border-color:#3FC9AC;color:#08211C}
 .pcsolo{width:100%;height:46px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:800;margin-bottom:12px;cursor:pointer}
 .pcno{margin:0 0 12px;font-size:12.5px;color:var(--mute)}
+.b1c{padding:14px 14px 16px}
+.b1bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.b1bar>span:first-child{font-size:13px;font-weight:800;color:var(--ink)}
+.b1sc{display:flex;gap:5px;flex-wrap:wrap}
+.b1sc i{font-style:normal;font-size:11.5px;font-weight:800;min-width:24px;height:24px;padding:0 6px;border-radius:99px;display:grid;place-items:center;background:color-mix(in srgb,#8A8883 18%,var(--card));color:var(--mute)}
+.b1sc i.on{background:#3FC9AC;color:#08211C}
+.b1t{margin:6px 0 0;font-size:16px;font-weight:800;color:var(--ink)}
+.b1r{margin:8px 0 0;font-size:13px;color:var(--ink);background:var(--pill);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:700}
+.b1m{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.b1m b{color:var(--ink)}
+.b1big{margin:14px auto;display:grid;place-items:center;min-height:86px;border-radius:18px;background:var(--pill);border:1px solid var(--line);font-size:26px;font-weight:800;color:var(--ink)}
+.b1dice{margin:14px auto;display:grid;place-items:center;width:110px;height:110px;border-radius:26px;background:var(--pill);border:1.5px solid var(--line);font-size:44px;font-weight:800;color:var(--ink)}
+.b1dice3{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.b1dice3 b{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--pill);border:1.5px solid var(--line);font-size:24px;color:var(--ink)}
+.b1row{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.b1go,.b1stop{flex:1;min-width:120px;height:48px;border-radius:14px;border:0;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.b1go{background:#FFC83D;color:#1C1C1C}
+.b1stop{background:var(--pill);color:var(--ink);border:1.5px solid var(--line)}
+.b1grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.b1opt{height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.b1two{display:flex;gap:10px;margin:12px 0}
+.b1two b{flex:1;text-align:center;padding:14px 10px;border-radius:14px;background:var(--pill);border:1px solid var(--line);font-size:16px;color:var(--ink)}
+.b1in{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 14px;margin-top:10px}
 `;document.head.appendChild(st)})();
 
 /* صور الإيموجي (Apple) — مضمونة على أي جهاز، مش جليف خطوط */
@@ -3916,7 +3943,7 @@ window.NGU.quiz=function(el,o){
 
 /* ===== شاشة عدد اللاعبين قبل أي لعبة ===== */
 window.NGU.range=function(g){
-  var s=String((g&&g.p)||"");
+  var s=String((g&&g.p)||"").replace(/[٠-٩]/g,function(d){return String("٠١٢٣٤٥٦٧٨٩".indexOf(d))});
   var nums=(s.match(/[0-9]+/g)||[]).map(Number);
   var min=nums.length?Math.min.apply(null,nums):1;
   var max=nums.length?Math.max.apply(null,nums):8;
@@ -6606,6 +6633,340 @@ G.tawla={n:"طاولة",e:"🎲",d:"متوسط",p:"من 2 لاعبين",play:fun
       if(pos[turn]>=24) return win(el,turn===0?"🏆":"🤖",(turn===0?"كسبت":"الروبوت كسب"),pos[0]+" - "+pos[1],function(){G.tawla.play(el,g)});
       turn=1-turn;draw("الزهر: "+d1+" و "+d2);
     };
+  }
+  draw();
+}};
+})();
+
+/* ===== الدفعة ١ من الـ١٠٠ (ألعاب ١–٥) — محتوى من ملف ميوز حرفيًا ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+function pcN(){var n=(window.__pc&&window.__pc.n)||2;return Math.max(2,Math.min(12,n))}
+function pname(i){return "لاعب "+ar(i+1)}
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c'>"+inner+"</div>");return el.firstChild}
+function bar(sc,t){return "<div class='b1bar'><span>"+pname(t)+"</span><span class='b1sc'>"+sc.map(function(v,i){return "<i"+(i===t?" class='on'":"")+">"+ar(v)+"</i>"}).join("")+"</span></div>"}
+function finish(el,sc,again,title){
+  var best=0;sc.forEach(function(v,i){if(v>sc[best])best=i});
+  U.result(el,{title:title||(pname(best)+" كسب"),sub:"أعلى نقط",score:sc.map(function(v,i){return {l:pname(i),v:v}}),again:again});
+}
+function nextTurn(t,n){return (t+1)%n}
+
+/* ١) نرد المخاطرة */
+var G1_RULES=[
+ {t:"ابدأ الجولة بـ٥ نقط",start:5},
+ {t:"أول رمية مضاعفة",firstDouble:1},
+ {t:"لو طلع ٦ ارمِ مرة زيادة",sixAgain:1},
+ {t:"احفظ نقطك فورًا",saveNow:1},
+ {t:"الرقم الوحش المرة دي ٢ بدل ١",bad:2}
+];
+G.riskdice={n:"نرد المخاطرة",e:"🎲",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, round=0, total=0, cur=0, over=false;
+  for(var i=0;i<n;i++)sc.push(0);
+  function rule(){return G1_RULES[round%G1_RULES.length]}
+  function draw(){
+    var R=rule(), bad=R.bad||1;
+    if(sc[t]>=50){return win(t)}
+    var html=bar(sc,t)+"<p class='b1t'>دور "+pname(t)+"</p>"+
+      "<p class='b1r'>قاعدة الجولة: "+R.t+"</p>"+
+      "<div class='b1dice'>"+(cur?"<b>"+ar(cur)+"</b>":"<b>—</b>")+"</div>"+
+      "<p class='b1m'>نقط الجولة: <b>"+ar(total)+"</b> · رصيدك: <b>"+ar(sc[t])+"</b></p>"+
+      "<div class='b1row'><button class='b1go' id='roll'>ارمِ النرد</button>"+(total>0?"<button class='b1stop' id='stop'>أقف وأحفظ</button>":"")+"</div>";
+    var c=shell(el,html);
+    c.querySelector('#roll').onclick=function(){
+      var d=1+Math.floor(Math.random()*6);
+      if(R.firstDouble&&total===0)d=d*2%7||1;
+      cur=d;
+      if(d===bad){ total=0; drawAfter(0,true); return }
+      total+=d;
+      if(R.sixAgain&&d===6){ cur=d; drawWith(total,true); return }
+      drawWith(total,false);
+    };
+    var st=c.querySelector('#stop');
+    if(st)st.onclick=function(){ sc[t]+=total; total=0; cur=0; round++; t=nextTurn(t,n); draw() };
+    function drawWith(){ /* re-render keeps state */ var keep=total; total=keep; draw() }
+    function drawAfter(){ var keep=total; total=keep; draw() }
+  }
+  function win(i){ U.result(el,{title:pname(i)+" كسب",sub:"وصل ٥٠ نقطة محفوظة",score:sc.map(function(v,k){return {l:pname(k),v:v}}),again:function(){G.riskdice.play(el,g)}}) }
+  draw();
+}};
+
+/* ٢) صنّف بسرعة */
+var G2=[
+ {it:"طماطم",o:["خضار","فاكهة","لحوم","مشروبات"],ok:0},
+ {it:"سمكة",o:["بحر","بر","جو","مطبخ"],ok:0},
+ {it:"قلم",o:["مدرسة","رياضة","سفر","لبس"],ok:0},
+ {it:"كرسي",o:["أثاث","أكل","حيوانات","عربيات"],ok:0},
+ {it:"برتقال",o:["فاكهة","خضار","مشروبات","حلويات"],ok:0}
+];
+G.fastsort={n:"صنّف بسرعة",e:"🗂️",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, idx=0, rounds=0, left=30, iv=null;
+  for(var i=0;i<n;i++)sc.push(0);
+  function draw(){
+    var q=G2[idx%G2.length];
+    var html=bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b> ثانية</p>"+
+      "<div class='b1big'>"+U.esc(q.it)+"</div><div class='b1grid'>"+
+      q.o.map(function(o,i){return "<button class='b1opt' data-i='"+i+"'>"+U.esc(o)+"</button>"}).join("")+"</div>";
+    var c=shell(el,html);
+    c.querySelectorAll('.b1opt').forEach(function(b){b.onclick=function(){
+      var ok=(+b.dataset.i===q.ok);
+      sc[t]+= ok?1:-1;
+      idx++;
+      if(idx%3===0){ rounds++; }
+      if(rounds>=3*n){ return end() }
+      t=nextTurn(t,n); left=30; clearInterval(iv); tick(); draw();
+    }});
+    if(!iv){ clearInterval(iv); tick() }
+    function tick(){ left=30; iv=setInterval(function(){ left--; var e=el.querySelector('.b1t b'); if(e)e.textContent=ar(left); if(left<=0){clearInterval(iv);iv=null; t=nextTurn(t,n); idx++; rounds++; if(rounds>=3*n){end();return} draw()} },1000) }
+  }
+  function end(){ clearInterval(iv); finish(el,sc,function(){G.fastsort.play(el,g)}) }
+  draw();
+}};
+
+/* ٣) قراءة الشفايف */
+var G3=["بطيخ","مدرسة","عربية","قهوة","فراشة"];
+G.lips={n:"قراءة الشفايف",e:"👄",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, i=0, shown=false;
+  for(var k=0;k<n;k++)sc.push(0);
+  function draw(){
+    var w=G3[i%G3.length];
+    var html=bar(sc,t)+"<p class='b1t'>"+pname(t)+" ينطق الكلمة</p>"+
+      "<div class='b1big' id='w' style='filter:blur(9px)'>"+U.esc(w)+"</div>"+
+      "<p class='b1m'>غطّي الشاشة بإيدك، شوف الكلمة، ونطقها ٣ مرات من غير صوت</p>"+
+      "<button class='b1go' id='rev'>شفتها · ابدأ التخمين</button>"+
+      "<div class='b1row' id='j' style='display:none'><button class='b1go' id='yes'>عرفها حد (٢ نقطة للمخمن و١ للناطق)</button><button class='b1stop' id='no'>محدش عرف</button></div>";
+    var c=shell(el,html);
+    c.querySelector('#rev').onclick=function(){ c.querySelector('#w').style.filter='none'; c.querySelector('#j').style.display='flex'; c.querySelector('#rev').style.display='none' };
+    c.querySelector('#yes').onclick=function(){ var g2=nextTurn(t,n); sc[g2]+=2; sc[t]+=1; t=nextTurn(t,n); i++; draw() };
+    c.querySelector('#no').onclick=function(){ t=nextTurn(t,n); i++; draw() };
+  }
+  function end(){ finish(el,sc,function(){G.lips.play(el,g)}) }
+  var obs=new MutationObserver(function(){ if(el.querySelector('#ag'))obs.disconnect() });
+  draw();
+}};
+
+/* ٤) كلمة على بالنا */
+var G4=["فاكهة","مدينة مصرية","أكلة مصرية","حيوان","لون"];
+G.sameword={n:"كلمة على بالنا",e:"🤝",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], i=0, step=0, w1="", w2="", cat="";
+  for(var k=0;k<n;k++)sc.push(0);
+  function pair(){ return [i%n,(i+1)%n] }
+  function draw(){
+    var p=pair(); cat=G4[Math.floor(i/2)%G4.length];
+    if(step===0){
+      shell(el,bar(sc,p[0])+"<p class='b1t'>"+pname(p[0])+" يكتب كلمة</p><p class='b1r'>الفئة: "+cat+"</p>"+
+        "<input class='b1in' id='w1' placeholder='اكتب كلمة'><button class='b1go' id='n1'>غطّي الشاشة وسلّم</button>");
+      el.querySelector('#n1').onclick=function(){ w1=(el.querySelector('#w1').value||'').trim(); step=1; draw() };
+    }else if(step===1){
+      shell(el,bar(sc,p[1])+"<p class='b1t'>"+pname(p[1])+" يكتب كلمة</p><p class='b1r'>الفئة: "+cat+"</p>"+
+        "<input class='b1in' id='w2' placeholder='اكتب كلمة'><button class='b1go' id='n2'>وريني النتيجة</button>");
+      el.querySelector('#n2').onclick=function(){ w2=(el.querySelector('#w2').value||'').trim(); step=2; draw() };
+    }else{
+      var same=w1&&w2&&w1===w2, near=w1&&w2&&!same;
+      shell(el,bar(sc,p[0])+"<p class='b1t'>الكلمتين</p><div class='b1two'><b>"+U.esc(w1||"—")+"</b><b>"+U.esc(w2||"—")+"</b></div>"+
+        "<p class='b1m'>"+(same?"تطابق تام: ٣ نقط لكل واحد":"نفس المعنى؟ لو أيوه ١ نقطة لكل واحد")+"</p>"+
+        "<div class='b1row'><button class='b1go' id='ex'>تطابق (٣)</button><button class='b1stop' id='nm'>نفس المعنى (١)</button><button class='b1stop' id='no'>مفيش (٠)</button></div>");
+      el.querySelector('#ex').onclick=function(){ sc[p[0]]+=3; sc[p[1]]+=3; nxt() };
+      el.querySelector('#nm').onclick=function(){ sc[p[0]]+=1; sc[p[1]]+=1; nxt() };
+      el.querySelector('#no').onclick=nxt;
+      function nxt(){ i+=2; step=0; w1=w2=""; if(i>=10*n)return finish(el,sc,function(){G.sameword.play(el,g)}); draw() }
+    }
+  }
+  draw();
+}};
+
+/* ٥) مزايدة النرد */
+G.dicebid={n:"مزايدة النرد",e:"🎯",d:"صعب",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), dice=[], sc=[], t=0, i, bid={q:0,f:0}, who=0, phase='roll';
+  for(i=0;i<n;i++){ sc.push(5); dice.push([0,0,0]) }
+  function draw(){
+    if(phase==='roll'){
+      var d=dice[t];
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يرمي ٣ نرد</p>"+
+        "<div class='b1dice3'>"+(d[0]?"<b>"+ar(d[0])+"</b><b>"+ar(d[1])+"</b><b>"+ar(d[2])+"</b>":"<b>؟</b><b>؟</b><b>؟</b>")+"</div>"+
+        "<button class='b1go' id='r'>ارمِ (شوف نتيجتك في السر)</button><button class='b1stop' id='ok'>حفظت · سلّم</button>");
+      el.querySelector('#r').onclick=function(){ dice[t]=[1,1,1].map(function(){return 1+Math.floor(Math.random()*6)}); draw() };
+      el.querySelector('#ok').onclick=function(){ t=nextTurn(t,n); if(t===0){ phase='bid'; who=0; bid={q:0,f:0} } draw() };
+    }else if(phase==='bid'){
+      shell(el,bar(sc,who)+"<p class='b1t'>المزايدة</p><p class='b1r'>"+(bid.q?("المزايدة الحالية: "+ar(bid.q)+" × وش "+ar(bid.f)):"مفيش مزايدة لسه")+"</p>"+
+        "<div class='b1row'><input class='b1in' id='q' placeholder='عدد'><input class='b1in' id='f' placeholder='وش ١-٦'></div>"+
+        "<button class='b1go' id='bid'>زايد</button><button class='b1stop' id='lie'>كذب · اكشف</button>");
+      el.querySelector('#bid').onclick=function(){
+        var q=+el.querySelector('#q').value, f=+el.querySelector('#f').value;
+        if(!q||!f||f<1||f>6)return;
+        if(bid.q&&(q<bid.q||(q===bid.q&&f<=bid.f)))return;
+        bid={q:q,f:f}; who=nextTurn(who,n); draw();
+      };
+      el.querySelector('#lie').onclick=function(){
+        var cnt=0; dice.forEach(function(a){a.forEach(function(v){if(v===bid.f||v===1)cnt++})});
+        var ok=cnt>=bid.q;
+        var loser= ok? who : (who-1+n)%n;
+        sc[loser]-=1;
+        shell(el,bar(sc,who)+"<p class='b1t'>الكشف</p><p class='b1m'>كل النرد: "+dice.map(function(a){return a.join(" ")}).join(" · ")+"</p>"+
+          "<p class='b1r'>"+ar(cnt)+" نرد فيهم "+ar(bid.f)+" → "+(ok?"المزايدة صح":"المزايدة غلط")+"</p>"+
+          "<p class='b1m'>"+pname(loser)+" خسر نقطة</p><button class='b1go' id='nx'>كمّل</button>");
+        el.querySelector('#nx').onclick=function(){
+          var alive=sc.filter(function(v){return v>0}).length;
+          if(alive<=1||sc.some(function(v){return v<=0})){
+            var best=0; sc.forEach(function(v,k){if(v>sc[best])best=k});
+            return U.result(el,{title:pname(best)+" كسب",sub:"آخر لاعب معاه نقط",score:sc.map(function(v,k){return{l:pname(k),v:v}}),again:function(){G.dicebid.play(el,g)}});
+          }
+          phase='roll'; t=0; draw();
+        };
+      };
+    }
+  }
+  draw();
+}};
+})();
+
+
+/* ===== الدفعة ١ (تكملة: ألعاب ٦–١٠) ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+function pcN(){var n=(window.__pc&&window.__pc.n)||2;return Math.max(2,Math.min(12,n))}
+function pname(i){return "لاعب "+ar(i+1)}
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c'>"+inner+"</div>");return el.firstChild}
+function bar(sc,t){return "<div class='b1bar'><span>"+pname(t)+"</span><span class='b1sc'>"+sc.map(function(v,i){return "<i"+(i===t?" class='on'":"")+">"+ar(v)+"</i>"}).join("")+"</span></div>"}
+function finish(el,sc,again){
+  var best=0;sc.forEach(function(v,i){if(v>sc[best])best=i});
+  U.result(el,{title:pname(best)+" كسب",sub:"أعلى مجموع نقط",score:sc.map(function(v,i){return{l:pname(i),v:v}}),again:again});
+}
+function nt(t,n){return (t+1)%n}
+
+/* ٦) ممنوع أيوه ولأ */
+var G6=["بتحب الشاي؟","روحت البحر السنة دي؟","عندك عجلة؟","بتصحى بدري؟","أكلت فول النهاردة؟"];
+G.noyes={n:"ممنوع أيوه ولأ",e:"🚫",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, qi=0, rounds=0, i=0;
+  for(var k=0;k<n;k++)sc.push(0);
+  function draw(){
+    var q=G6[i%G6.length];
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يجاوب</p><p class='b1r'>السائل يقرا: "+U.esc(q)+"</p>"+
+      "<p class='b1m'>ممنوع «أيوه» أو «لأ» أو هز الراس. أول غلطة تنهي الدور.</p>"+
+      "<div class='b1row'><button class='b1go' id='ok'>جاوب صح (نقطة)</button><button class='b1stop' id='no'>غلط · الدور خلص</button></div>");
+    el.querySelector('#ok').onclick=function(){ sc[t]++; i++; draw() };
+    el.querySelector('#no').onclick=function(){ i++; rounds++; if(rounds>=3*n)return end(); t=nt(t,n); draw() };
+  }
+  function end(){ finish(el,sc,function(){G.noyes.play(el,g)}) }
+  draw();
+}};
+
+/* ٧) إشارة ومعنى */
+var G7=[
+ {g:"صوبعين يلمسوا بعض بسرعة",o:["فلوس","وقت","أكل","نوم"]},
+ {g:"كف مفتوح يتحرك يمين وشمال",o:["سلام","تعالى","استنى","امشِ"]},
+ {g:"صوبع على الشفايف",o:["اسكت","كل","اشرب","نام"]},
+ {g:"إبهام لفوق",o:["تمام","وحش","تعالى","بص"]},
+ {g:"إيد على الودن",o:["اسمع","اتكلم","بص","اجري"]}
+];
+G.signmean={n:"إشارة ومعنى",e:"✋",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, i=0, picks=[], p=0;
+  for(var k=0;k<n;k++)sc.push(0);
+  function draw(){
+    var q=G7[i%G7.length];
+    if(picks.length===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يعمل الإشارة</p><p class='b1r'>"+U.esc(q.g)+"</p>"+
+        "<p class='b1m'>غطّي الشاشة، اعمل الإشارة بإيدك من غير كلام</p><button class='b1go' id='go'>عملتها · ابدأ التخمين</button>");
+      el.querySelector('#go').onclick=function(){ p=0; draw() };
+      return;
+    }
+    if(p===0&&picks.length===0){ /* unreachable */ }
+    var chooser=(t+1+p)%n;
+    shell(el,bar(sc,chooser)+"<p class='b1t'>"+pname(chooser)+" يختار المعنى</p>"+
+      "<div class='b1grid'>"+q.o.map(function(o,ix){return "<button class='b1opt' data-i='"+ix+"'>"+U.esc(o)+"</button>"}).join("")+"</div>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+      picks.push(+b.dataset.i); p++;
+      if(picks.length>=n-1){ drawJudge() } else { draw() }
+    }});
+    function drawJudge(){
+      var q2=G7[i%G7.length];
+      shell(el,"<p class='b1t'>"+pname(t)+" يحدد المعنى الصح</p>"+
+        "<div class='b1grid'>"+q2.o.map(function(o,ix){return "<button class='b1opt' data-t='"+ix+"'>"+U.esc(o)+"</button>"}).join("")+"</div>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+        var truth=+b.dataset.t, got=0;
+        picks.forEach(function(v,ix){ var who=(t+1+ix)%n; if(v===truth){ sc[who]++; got++ } });
+        if(got>=(n-1)/2) sc[t]++;
+        picks=[]; i++; t=nt(t,n); draw();
+      }});
+    }
+  }
+  draw();
+}};
+
+/* ٨) كتابة مراية */
+var G8=["ةسردم","رطق","ةيبرع","ةوهق","رحب"];
+G.mirror={n:"كتابة مراية",e:"🪞",d:"متوسط",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, i=0, left=5, iv=null;
+  for(var k=0;k<n;k++)sc.push(0);
+  function rev(s){return s.split("").reverse().join("")}
+  function draw(){
+    var w=G8[i%G8.length]; left=5;
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b> ثانية</p>"+
+      "<div class='b1big' style='letter-spacing:2px'>"+U.esc(w)+"</div>"+
+      "<p class='b1m'>اقراها بصوت عالي زي المراية</p>"+
+      "<div class='b1row'><button class='b1go' id='ok'>قراها صح (٢)</button><button class='b1stop' id='no'>غلط</button></div>"+
+      "<p class='b1m' id='ans' style='display:none'>الكلمة: <b>"+U.esc(rev(w))+"</b></p>");
+    el.querySelector('#ok').onclick=function(){ sc[t]+=2; show(); };
+    el.querySelector('#no').onclick=show;
+    function show(){ clearInterval(iv); iv=null; var a=el.querySelector('#ans'); if(a)a.style.display='block';
+      setTimeout(function(){ i++; if(i>=10*n)return finish(el,sc,function(){G.mirror.play(el,g)}); t=nt(t,n); draw() },900) }
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null} },1000);
+  }
+  draw();
+}};
+
+/* ٩) سباق الكتابة */
+var G9=["الشاي سخن والسكر مظبوط","ركبنا القطر ورحنا إسكندرية","الفول بالطحينة أحلى فطار","اللعب مع الصحاب ما يتعوضش","السوق زحمة والأسعار نار"];
+G.typing={n:"سباق الكتابة",e:"⌨️",d:"متوسط",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], t=0, i=0, left=20, iv=null;
+  for(var k=0;k<n;k++)sc.push(0);
+  function score(a,b){ var s=0; for(var x=0;x<Math.max(a.length,b.length);x++){ s += (a[x]===b[x])?1:-1 } return s }
+  function draw(){
+    var s=G9[i%G9.length]; left=20;
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b> ثانية</p>"+
+      "<p class='b1r'>"+U.esc(s)+"</p>"+
+      "<input class='b1in' id='ty' placeholder='اكتب الجملة هنا'><div class='b1row'><button class='b1go' id='sub'>خلّصت</button></div>");
+    el.querySelector('#sub').onclick=function(){
+      var v=(el.querySelector('#ty').value||'').trim();
+      sc[t]+=Math.max(0,score(v,s));
+      clearInterval(iv); iv=null; i++;
+      if(i>=5*n)return finish(el,sc,function(){G.typing.play(el,g)});
+      t=nt(t,n); draw();
+    };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){ clearInterval(iv); iv=null; el.querySelector('#sub').click() } },1000);
+  }
+  draw();
+}};
+
+/* ١٠) برلمان اللمة */
+var G10=["ممنوع الشاي بعد الساعة ٦","كل بيت لازم يكون فيه أرجوحة","يوم الجمعة يبقى يومين","العربيات تمشي على الشمال","ممنوع الكلام قبل الفطار"];
+G.parliament={n:"برلمان اللمة",e:"🏛️",d:"صعب",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[], law=0, phase=0, votes=[], v=0, withP=0, againstP=1;
+  for(var k=0;k<n;k++)sc.push(0);
+  function draw(){
+    var L=G10[law%G10.length];
+    if(phase===0){
+      shell(el,bar(sc,0)+"<p class='b1t'>رئيس الجلسة يقرا القانون</p><p class='b1r'>"+U.esc(L)+"</p>"+
+        "<p class='b1m'>"+pname(withP)+" يدافع دقيقة · "+pname(againstP)+" يعارض دقيقة</p><button class='b1go' id='go'>خلصت المرافعات · تصويت</button>");
+      el.querySelector('#go').onclick=function(){ phase=1; v=0; votes=[]; draw() };
+    }else if(phase===1){
+      shell(el,bar(sc,v)+"<p class='b1t'>"+pname(v)+" يصوّت في السر</p><p class='b1r'>"+U.esc(L)+"</p>"+
+        "<div class='b1row'><button class='b1go' id='y'>نعم</button><button class='b1stop' id='n'>لا</button></div>");
+      el.querySelector('#y').onclick=function(){ votes.push(1); v++; v>=n?tally():draw() };
+      el.querySelector('#n').onclick=function(){ votes.push(0); v++; v>=n?tally():draw() };
+    }
+    function tally(){
+      var yes=votes.filter(function(x){return x}).length, no=n-yes;
+      if(yes>no) sc[withP]+=3; else sc[againstP]+=3;
+      shell(el,"<p class='b1t'>النتيجة</p><p class='b1r'>نعم "+ar(yes)+" · لا "+ar(no)+"</p>"+
+        "<p class='b1m'>"+(yes>no?"الموافق":"المعارض")+" خد ٣ نقط</p><button class='b1go' id='nx'>كمّل</button>");
+      el.querySelector('#nx').onclick=function(){
+        law++; withP=(withP+1)%n; againstP=(againstP+1)%n; phase=0;
+        if(law>=5)return finish(el,sc,function(){G.parliament.play(el,g)});
+        draw();
+      };
+    }
   }
   draw();
 }};

@@ -31,7 +31,7 @@ outside the project and pass it to the build through environment variables:
 
 ```bash
 ALFEEN_KS=/path/to/alfeen-release.keystore \
-ALFEEN_KS_PASS='…' ALFEEN_KS_ALIAS=alfeen \
+ALFEEN_KS_PASS="$(cat /path/to/ks-pass.txt)" ALFEEN_KS_ALIAS=alfeen \
 ./build.sh ../../preview/alfeen-v4-final.html
 ```
 

@@ -16,10 +16,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Signing key from secrets
-        if: ${{ secrets.ALFEEN_KEYSTORE_B64 != '' }}
+        env:
+          ALFEEN_KEYSTORE_B64: ${{ secrets.ALFEEN_KEYSTORE_B64 }}
         run: |
+          if [ -z "${ALFEEN_KEYSTORE_B64:-}" ]; then
+            echo "No signing secret set; APK will be built unsigned in CI."
+            exit 0
+          fi
           mkdir -p android/keystore
-          echo "${{ secrets.ALFEEN_KEYSTORE_B64 }}" | base64 -d > android/keystore/alfeen-release.keystore
+          printf '%s' "$ALFEEN_KEYSTORE_B64" | base64 -d > android/keystore/alfeen-release.keystore
       - name: Android SDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true

@@ -3974,11 +3974,18 @@ window.NGU={
   pick:function(a){return a[Math.random()*a.length|0]},
   esc:function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})},
   fmt:function(n){return Number(n).toLocaleString('ar-EG')},
+  gone:function(el){ try{ return !el || !document.body.contains(el) }catch(e){ return false } },
   timer:function(sec,onTick,onEnd){
-    var left=sec,id=null;
-    function tick(){onTick(left);if(left<=0){clearInterval(id);onEnd&&onEnd();return}left--}
-    tick();id=setInterval(tick,1000);
-    return {stop:function(){clearInterval(id)},get:function(){return left}}
+    var left=sec,id=null,done=false;
+    function tick(){
+      if(done)return;
+      onTick(left);
+      if(left<=0){done=true;clearInterval(id);onEnd&&onEnd();return}
+      left--;
+    }
+    id=setInterval(tick,1000);
+    tick();
+    return {stop:function(){done=true;clearInterval(id)},get:function(){return left}}
   },
   shell:function(el,html,cls){el.innerHTML="<div class='ng"+(cls?" "+cls:"")+"'>"+html+"</div>";return el.firstChild},
   scorebar:function(a,b,la,lb){return "<div class='ngbar'><span>"+la+" <b>"+a+"</b></span><i>—</i><span>"+lb+" <b>"+b+"</b></span></div>"}
@@ -5290,27 +5297,48 @@ G.sudoku={n:"سودوكو",e:"🔢",d:"صعب",p:"من ١ لـ ٤ لاعبين",
 /* ٣) بنك الحظ — بيع وشرا */
 G.bank={n:"بنك الحظ",e:"🏦",d:"متوسط",p:"من 2 لـ 4 لاعبين",play:function(el,g){
   var props=[{n:"شارع الجيزة",p:200},{n:"مول المدينة",p:350},{n:"محطة المترو",p:250},{n:"كوبري النيل",p:300}];
-  var money=[1000,1000],own=[[],[]],turn=0;
+  var money=[1000,1000],own=[[],[]],turn=0,over=false;
+  function wealth(k){var w=money[k];own[k].forEach(function(i){w+=props[i].p});return w}
+  function avail(){return props.map(function(p,i){return i}).filter(function(i){return own[0].indexOf(i)<0&&own[1].indexOf(i)<0})}
+  function fmtN(x){return U.fmt?U.fmt(x):String(x)}
+  function end(){
+    over=true;
+    var a=wealth(0),b=wealth(1);
+    var w=a===b?"تعادل":(a>b?"إنت كسبت":"الروبوت كسب");
+    win(el,"🏦",w,fmtN(a)+" - "+fmtN(b),function(){G.bank.play(el,g)});
+  }
+  function botTurn(){
+    if(over||U.gone(el))return;
+    var av=avail();
+    if(!av.length)return end();
+    var k=av[0],bought=false;
+    if(money[1]>=props[k].p){money[1]-=props[k].p;own[1].push(k);bought=true}
+    if(!avail().length)return end();
+    turn=0;
+    draw(bought?"الروبوت اشترى "+props[k].n:"الروبوت عدّى");
+  }
   function draw(msg){
-    var html=U.scorebar(money[0],money[1],"إنت","الروبوت")+"<div class='ngcard'><div class='s'>"+(msg||"اختار عقار تشتريه")+"</div></div><div class='nglist'>";
-    props.forEach(function(p,k){if(own[0].indexOf(k)<0&&own[1].indexOf(k)<0)html+="<button data-k='"+k+"'>"+p.n+" — "+p.p+"</button>"});
+    if(over)return;
+    var html=U.scorebar(fmtN(money[0]),fmtN(money[1]),"إنت","الروبوت")+"<div class='ngcard'><div class='s'>"+(msg||"اختار عقار تشتريه")+"</div></div><div class='nglist'>";
+    var av=avail();
+    av.forEach(function(k){html+="<button data-k='"+k+"'>"+props[k].n+" — "+fmtN(props[k].p)+"</button>"});
     U.shell(el,html+"</div><div class='ngbtn'><button class='ghost' id='pass'>عدّي</button></div>");
     el.querySelectorAll('.nglist button').forEach(function(b){b.onclick=function(){
+      if(over||turn!==0)return;
       var k=+b.dataset.k,pr=props[k].p;
-      if(money[turn]<pr) return draw("معاكش فلوس كفاية");
-      money[turn]-=pr;own[turn].push(k);
-      if(turn===0){turn=1;draw("الروبوت بيلعب")}
-      else {turn=0;draw("شريت "+props[k].n)}
-      // bot buys
-      if(turn===1){var avail=props.map(function(p,i){return i}).filter(function(i){return own[0].indexOf(i)<0&&own[1].indexOf(i)<0});
-        if(avail.length){var pick=avail[0];if(money[1]>=props[pick].p){money[1]-=props[pick].p;own[1].push(pick)}}
-        turn=0;draw("الروبوت اشترى")}
-      if(own[0].length+own[1].length>=props.length){
-        var w=money[0]===money[1]?"تعادل":(money[0]>money[1]?"إنت كسبت":"الروبوت كسب");
-        win(el,"🏦",w,money[0]+" - "+money[1],function(){G.bank.play(el,g)});
-      }
+      if(money[0]<pr)return draw("معاكش فلوس كفاية");
+      money[0]-=pr;own[0].push(k);
+      if(!avail().length)return end();
+      turn=1;draw("الروبوت بيلعب");
+      setTimeout(function(){ if(!U.gone(el))botTurn() },650);
     }});
-    el.querySelector('#pass').onclick=function(){turn=1-turn;draw()};
+    var ps=el.querySelector('#pass');
+    if(ps)ps.onclick=function(){
+      if(over||turn!==0)return;
+      if(!avail().length)return end();
+      turn=1;draw("الروبوت بيلعب");
+      setTimeout(function(){ if(!U.gone(el))botTurn() },650);
+    };
   }
   draw();
 }};
@@ -5410,48 +5438,62 @@ G.chess={n:"شطرنج",e:"♟️",d:"صعب",p:"من 2 لاعبين",play:funct
         if(isWhite(p)){sel={i:i,j:j};return draw()}
         var ok=moveOk(sel.i,sel.j,i,j);
         if(!ok){msg="حركة غير مسموحة";return draw()}
-        B[i][j]=B[sel.i][sel.j];B[sel.i][sel.j]=".";sel=null;msg="";
+        B[i][j]=B[sel.i][sel.j];B[sel.i][sel.j]=".";if(B[i][j]==="P"&&i===0)B[i][j]="Q";sel=null;msg="";
         botMove();
         return;
       }
       if(isWhite(p)){sel={i:i,j:j};msg="اختار الخانة"}draw();
     }});
   }
+  function pathClear(fi,fj,ti,tj){
+    var si=ti>fi?1:(ti<fi?-1:0), sj=tj>fj?1:(tj<fj?-1:0);
+    var i=fi+si,j=fj+sj;
+    while(i!==ti||j!==tj){
+      if(B[i][j]!==".")return false;
+      i+=si;j+=sj;
+    }
+    return true;
+  }
   function moveOk(fi,fj,ti,tj){
-    var p=B[fi][fj],di=ti-fi,dj=tj-fj,ad=Math.abs(di),aj=Math.abs(dj);
+    var p=B[fi][fj];
+    if(!p||p===".")return false;
+    var q=B[ti][tj];
+    if(q!=="."&&isWhite(q)===isWhite(p))return false;
+    var di=ti-fi,dj=tj-fj,ad=Math.abs(di),aj=Math.abs(dj);
     if(ad===0&&aj===0)return false;
-    if(isWhite(B[ti][tj]))return false;
-    var t=p.toLowerCase();
-    if(t==="p")return (di===-1&&dj===0)||(di===-1&&aj===1&&B[ti][tj]!==".");
+    var t=p.toLowerCase(),white=isWhite(p),dir=white?-1:1,startRow=white?6:1;
+    if(t==="p"){
+      if(dj===0&&q==="."){
+        if(di===dir)return true;
+        if(di===2*dir&&fi===startRow&&B[fi+dir][fj]===".")return true;
+        return false;
+      }
+      return aj===1&&di===dir&&q!=="."&&isWhite(q)!==white;
+    }
     if(t==="n")return (ad===2&&aj===1)||(ad===1&&aj===2);
-    if(t==="b")return ad===aj;
-    if(t==="r")return di===0||dj===0;
-    if(t==="q")return ad===aj||di===0||dj===0;
+    if(t==="b")return ad===aj&&pathClear(fi,fj,ti,tj);
+    if(t==="r")return (di===0||dj===0)&&pathClear(fi,fj,ti,tj);
+    if(t==="q")return (ad===aj||di===0||dj===0)&&pathClear(fi,fj,ti,tj);
     if(t==="k")return ad<=1&&aj<=1;
     return false;
   }
   function botMove(){
     var best=null;
     for(var i=0;i<8;i++)for(var j=0;j<8;j++){
-      if(B[i][j]==="."||isWhite(B[i][j]))continue;
+      var p=B[i][j];
+      if(p==="."||isWhite(p))continue;
       for(var x=0;x<8;x++)for(var y=0;y<8;y++){
-        var save=B[x][y],old=B[i][j];
-        if(isWhite(save)&&save!=="."){}
-        if(save!=="."&&!isWhite(save))continue;
-        // simulate black move with same geometry rules
-        var di=x-i,dj=y-j,ad=Math.abs(di),aj=Math.abs(dj),t=old.toLowerCase(),ok=false;
-        if(t==="p")ok=(di===1&&dj===0)||(di===1&&aj===1&&save!==".");
-        else if(t==="n")ok=(ad===2&&aj===1)||(ad===1&&aj===2);
-        else if(t==="b")ok=ad===aj;
-        else if(t==="r")ok=di===0||dj===0;
-        else if(t==="q")ok=ad===aj||di===0||dj===0;
-        else if(t==="k")ok=ad<=1&&aj<=1;
-        if(!ok)continue;
-        var gain=val(save);
+        if(!moveOk(i,j,x,y))continue;
+        var gain=val(B[x][y])+(x===7&&p.toLowerCase()==="p"?5:0)+Math.random()*0.2;
         if(!best||gain>best.gain)best={i:i,j:j,x:x,y:y,gain:gain};
       }
     }
-    if(best){B[best.x][best.y]=B[best.i][best.j];B[best.i][best.j]=".";msg="الروبوت لعب"}
+    if(best){
+      var pc=B[best.i][best.j];
+      B[best.x][best.y]=pc;B[best.i][best.j]=".";
+      if(pc==="p"&&best.x===7)B[best.x][best.y]="q";
+      msg="الروبوت لعب";
+    }
     draw();
   }
   draw();
@@ -6358,9 +6400,10 @@ G.ludo={n:"ليدو",e:"🎲",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",pl
     var rl=el.querySelector('#rl'); if(rl)rl.onclick=roll;
   }
   function nextTurn(){
+    sixes=0;
     idx=(idx+1)%ORDER.length;
     var t=ORDER[idx];
-    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t) botTurn(t) },620);
+    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t&&!U.gone(el)) botTurn(t) },620);
   }
   function roll(){
     if(over||dice>0)return;
@@ -10170,10 +10213,12 @@ G.domino={n:"دومينو",e:"🁣",d:"متوسط",p:"من ٢ لاعبين",play
     hand.splice(i,1); place("u",t,side); passes=0;
     if(!hand.length)return finish("u");
     if(!bhand.length)return finish("b");
-    turn="b"; msg="الخصم بيلعب…"; render(); setTimeout(botTurn,600);
+    turn="b"; msg="الخصم بيلعب…"; render(); setTimeout(function(){ if(!U.gone(el))botTurn() },600);
   }
+  var drawing=false;
   function drawTile(){
-    if(turn!=="u"||over)return;
+    if(turn!=="u"||over||drawing)return;
+    drawing=true;setTimeout(function(){drawing=false},700);
     if(hand.some(fits)){ msg="عندك حجر ينفع — العبه"; render(); return }
     if(!bone.length){ passes++; msg="مفيش حجر للسحب — الدور بيتحوّل"; render(); setTimeout(function(){ turn="b"; botTurn() },600); return }
     hand.push(bone.pop()); msg="سحبت حجر"; render();
@@ -10344,9 +10389,10 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
         if(mv){ return userPlay(mv) }
         if(chain!==null){ msg="لازم تكمّل الأكل"; render(); return }
         if(b[i]>0){
-          sel=i;
-          moves=jumps(i);
-          if(!moves.length)moves=quiet(i);
+          var forced=allMoves("u").some(function(m){return m.cap!==null&&m.cap!==undefined});
+          var jm=jumps(i);
+          if(forced&&!jm.length){ msg="لازم تأكل — القطعة دي مش بتاكل"; render(); return }
+          sel=i; moves=jm.length?jm:quiet(i);
           msg=moves.length?"اختار الخانة":"القطعة دي مش بتتحرك";
           render();
         }
@@ -10377,14 +10423,14 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
     applyMove(best.from,best.to,best.cap);
     if(best.cap!==null)caps[1]++;
     if(checkEnd())return;
-    if(best.cap!==null){
+    while(best.cap!==null){
       var nxt=jumps(best.to);
-      if(nxt.length){
-        var m2=nxt[0];
-        applyMove(m2.from,m2.to,m2.cap);
-        caps[1]++;
-        if(checkEnd())return;
-      }
+      if(!nxt.length)break;
+      var m2=nxt[0];
+      applyMove(m2.from,m2.to,m2.cap);
+      caps[1]++;
+      best={from:m2.from,to:m2.to,cap:m2.cap};
+      if(checkEnd())return;
     }
     turn="u"; sel=null; moves=[]; chain=null;
     msg="دورك"; render();

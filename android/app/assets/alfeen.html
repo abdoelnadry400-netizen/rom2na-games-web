@@ -3687,6 +3687,7 @@ html[dir=ltr] .pfsw.on span{transform:translateX(19px)}
 .b1two{display:flex;gap:10px;margin:12px 0}
 .b1two b{flex:1;text-align:center;padding:14px 10px;border-radius:14px;background:var(--pill);border:1px solid var(--line);font-size:16px;color:var(--ink)}
 .b1in{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 14px;margin-top:10px}
+.b1cv{width:100%;height:260px;border-radius:16px;background:var(--pill);border:1.5px solid var(--line);touch-action:none;display:block}
 `;document.head.appendChild(st)})();
 
 /* صور الإيموجي (Apple) — مضمونة على أي جهاز، مش جليف خطوط */
@@ -7531,6 +7532,256 @@ G.sentence={n:"كروت الجملة",e:"🧩",d:"متوسط",p:"من ٣ لـ ١
     el.querySelector('#no').onclick=function(){ sc[t]-=1; used++; if(used>=cards.length){ round++; used=0; cards=[] }
       if(round>=5)return finish(el,sc,function(){G.sentence.play(el,g)});
       t=nt(t,n); draw() };
+  }
+  draw();
+}};
+})();
+
+/* ===== الدفعة ٤ من الـ١٠٠ (ألعاب ٣١–٤٠) — محتوى من ملف ميوز ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+function pcN(){var n=(window.__pc&&window.__pc.n)||2;return Math.max(2,Math.min(12,n))}
+function pname(i){return "لاعب "+ar(i+1)}
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c'>"+inner+"</div>");return el.firstChild}
+function bar(sc,t){return "<div class='b1bar'><span>"+pname(t)+"</span><span class='b1sc'>"+sc.map(function(v,i){return "<i"+(i===t?" class='on'":"")+">"+ar(v)+"</i>"}).join("")+"</span></div>"}
+function finish(el,sc,again){
+  var best=0;sc.forEach(function(v,i){if(v>sc[best])best=i});
+  U.result(el,{title:pname(best)+" كسب",sub:"أعلى مجموع نقط",score:sc.map(function(v,i){return{l:pname(i),v:v}}),again:again});
+}
+function nt(t,n){return (t+1)%n}
+function mk(n){var a=[];for(var i=0;i<n;i++)a.push(0);return a}
+function vote1to5(el,who,cb){
+  shell(el,"<p class='b1t'>صوّتوا للحكاية</p><p class='b1m'>"+pname(who)+"</p><div class='b1grid'>"+
+    [1,2,3,4,5].map(function(k){return "<button class='b1opt' data-v='"+k+"'>"+ar(k)+"</button>"}).join("")+"</div>");
+  el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ cb(+b.dataset.v) } });
+}
+
+/* ٣١) نرد الحكاية */
+var G31=[["مفتاح","بحر","قمر"],["قط","مطر","باب"],["خريطة","جبل","ساعة"],["وردة","قطار","رسالة"],["شجرة","بيت","نجمة"]];
+G.storydice={n:"نرد الحكاية",e:"🎭",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), t=0, i=0, left=60, iv=null;
+  function draw(){
+    var syms=U.shuf(G31[i%G31.length]);
+    left=60;
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يحكي · <b>"+ar(left)+"</b></p>"+
+      "<div class='b1row'>"+syms.map(function(s){return "<div class='b1dice3'><b style='font-size:15px'>"+U.esc(s)+"</b></div>"}).join("")+"</div>"+
+      "<p class='b1m'>احكي حدوتة دقيقة فيها التلات رموز</p><button class='b1go' id='done'>خلصت الحكاية</button>");
+    el.querySelector('#done').onclick=function(){ clearInterval(iv); iv=null; vote1to5(el,t,function(v){ sc[t]+=v; i++; t=nt(t,n); if(i>=5*n)return finish(el,sc,function(){G.storydice.play(el,g)}); draw() }) };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var d=el.querySelector('#done'); if(d)d.click()} },1000);
+  }
+  draw();
+}};
+
+/* ٣٢) رسم بالإملاء */
+var G32=["بيت بسقف مثلث وباب في النص وشباكين","شمس في الركن ومركب تحتها","شجرة و٣ تفاحات وطائر فوقها","عربية بعجلتين ونور قدام","سمكة و٣ فقاعات فوقها"];
+G.drawdict={n:"رسم بالإملاء",e:"🎨",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, step=0, desc="";
+  function draw(){
+    var d=G32[i%G32.length];
+    if(step===0){
+      shell(el,"<p class='b1t'>الواصف يشوف الرسمة</p><p class='b1r' id='d' style='filter:blur(9px)'>"+U.esc(d)+"</p>"+
+        "<button class='b1go' id='go'>شفتها · ابدأ الوصف</button>");
+      el.querySelector('#go').onclick=function(){ el.querySelector('#d').style.filter='none'; step=1; setTimeout(function(){ draw() },1200) };
+      return;
+    }
+    if(step===1){
+      shell(el,"<p class='b1t'>الراسم يرسم</p><p class='b1m'>اسمعه بس، ومتشوفش الأصل</p>"+
+        "<canvas id='cv' width='320' height='260' class='b1cv'></canvas>"+
+        "<div class='b1row'><button class='b1stop' id='clr'>مسح</button><button class='b1go' id='fin'>خلص الرسم</button></div>");
+      var cv=el.querySelector('#cv'), ctx=cv.getContext('2d');
+      ctx.lineWidth=3; ctx.strokeStyle='#FFC83D'; ctx.lineCap='round';
+      var drawing=false;
+      function pos(e){ var r=cv.getBoundingClientRect(); var p=e.touches?e.touches[0]:e; return {x:(p.clientX-r.left)*cv.width/r.width,y:(p.clientY-r.top)*cv.height/r.height} }
+      cv.addEventListener('pointerdown',function(e){ drawing=true; var q=pos(e); ctx.beginPath(); ctx.moveTo(q.x,q.y); e.preventDefault() });
+      cv.addEventListener('pointermove',function(e){ if(!drawing)return; var q=pos(e); ctx.lineTo(q.x,q.y); ctx.stroke(); e.preventDefault() });
+      cv.addEventListener('pointerup',function(){ drawing=false });
+      el.querySelector('#clr').onclick=function(){ ctx.clearRect(0,0,cv.width,cv.height) };
+      el.querySelector('#fin').onclick=function(){ step=2; vote1to5(el,i%n,function(v){ sc[i%n]+=v; i++; step=0; if(i>=5)return finish(el,sc,function(){G.drawdict.play(el,g)}); draw() }) };
+      return;
+    }
+  }
+  draw();
+}};
+
+/* ٣٣) مراية الحركة */
+var G33=["ارفع إيدك اليمين","لف راسك شمال","صفّق مرتين","حط إيدك على كتفك","ارسم دايرة في الهوا"];
+G.mirror2={n:"مراية الحركة",e:"🪞",d:"سهل",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, pair=0;
+  function draw(){
+    var a=pair%n, b=(pair+1)%n;
+    shell(el,bar(sc,a)+"<p class='b1t'>"+pname(a)+" يقود و"+pname(b)+" مرايته</p>"+
+      "<p class='b1r'>"+U.esc(G33[round%G33.length])+"</p>"+
+      "<p class='b1m'>دقيقة · الحكم يعدّ الحركات المتطابقة</p>"+
+      "<div class='b1grid'>"+[0,1,2,3,4,5,6,7,8,9,10].map(function(k){return "<button class='b1opt' data-k='"+k+"'>"+ar(k)+"</button>"}).join("")+"</div>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+      sc[a]+=+b.dataset.k; round++; pair=(pair+1)%n;
+      if(round>=5)return finish(el,sc,function(){G.mirror2.play(el,g)});
+      draw();
+    }});
+  }
+  draw();
+}};
+
+/* ٣٤) صاحب الهدية */
+var G34=[["كتاب","القراءة"],["كورة","الرياضة"],["شوكولاتة","الحلويات"],["نضارة شمس","البحر"],["ساعة","المواعيد"]];
+G.gift={n:"صاحب الهدية",e:"🎁",d:"متوسط",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, chooser=0, target=0, step=0, v=0, votes=[];
+  function draw(){
+    var gift=G34[i%G34.length];
+    if(step===0){
+      shell(el,bar(sc,chooser)+"<p class='b1t'>"+pname(chooser)+" يختار</p><p class='b1r'>الهدية: "+U.esc(gift[0])+"</p>"+
+        "<p class='b1m'>اختار مين المهدى إليه (في السر)</p>"+
+        "<div class='b1grid'>"+sc.map(function(x,k){return k===chooser?"":"<button class='b1opt' data-k='"+k+"'>"+pname(k)+"</button>"}).join("")+"</div>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ target=+b.dataset.k; step=1; v=0; votes=[]; draw() } });
+      return;
+    }
+    if(v<n){
+      shell(el,bar(sc,v)+"<p class='b1t'>"+pname(v)+" يصوّت</p><p class='b1m'>مين المهدى إليه؟</p>"+
+        "<div class='b1grid'>"+sc.map(function(x,k){return "<button class='b1opt' data-k='"+k+"'>"+pname(k)+"</button>"}).join("")+"</div>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ votes.push(+b.dataset.k); v++; draw() } });
+      return;
+    }
+    votes.forEach(function(k,ix){ if(k===target)sc[ix]+=2 });
+    shell(el,"<p class='b1t'>المهدى إليه كان</p><p class='b1r'>"+pname(target)+"</p><button class='b1go' id='nx'>كمّل</button>");
+    el.querySelector('#nx').onclick=function(){ step=0; v=0; votes=[]; i++; chooser=nt(chooser,n); if(i>=6)return finish(el,sc,function(){G.gift.play(el,g)}); draw() };
+  }
+  draw();
+}};
+
+/* ٣٥) ترتيب على ذوق اللمة */
+var G35=[
+ ["كشري","محشي","فول","ملوخية","كنافة"],
+ ["شاي","قهوة","عصير قصب","سحلب","كركديه"],
+ ["بحر","حديقة","سوق","مكتبة","ملعب"],
+ ["بسبوسة","كنافة","أم علي","رز بلبن","مهلبية"],
+ ["مانجا","بطيخ","عنب","برتقال","موز"]
+];
+G.tasteorder={n:"ترتيب على ذوق اللمة",e:"📊",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, p=0, orders=[];
+  function draw(){
+    var items=G35[i%G35.length];
+    if(p<n){
+      var mine=[];
+      shell(el,bar(sc,p)+"<p class='b1t'>"+pname(p)+" يرتب</p><p class='b1m'>دوس بالترتيب من الأول للخامس</p>"+
+        "<div class='b1grid'>"+items.map(function(x,k){return "<button class='b1opt' data-x='"+U.esc(x)+"'>"+U.esc(x)+"</button>"}).join("")+"</div>"+
+        "<p class='b1m' id='pick'></p>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+        if(mine.indexOf(b.dataset.x)>=0)return;
+        mine.push(b.dataset.x); b.style.opacity='.4';
+        el.querySelector('#pick').textContent=mine.join(" → ");
+        if(mine.length===items.length){ orders.push(mine.slice()); p++; draw() }
+      }});
+      return;
+    }
+    var avg={};
+    items.forEach(function(x,k){ var s=0; orders.forEach(function(o){ s+=o.indexOf(x) }); avg[x]=s/orders.length });
+    var maj=items.slice().sort(function(a,b){return avg[a]-avg[b]});
+    orders.forEach(function(o,k){ o.forEach(function(x,pos){ if(maj[pos]===x)sc[k]++ }) });
+    shell(el,"<p class='b1t'>ترتيب الأغلبية</p><p class='b1r'>"+maj.join(" → ")+"</p><button class='b1go' id='nx'>كمّل</button>");
+    el.querySelector('#nx').onclick=function(){ orders=[]; p=0; i++; if(i>=5)return finish(el,sc,function(){G.tasteorder.play(el,g)}); draw() };
+  }
+  draw();
+}};
+
+/* ٣٦) معلم في جملة */
+var G36=["أطول برج في القاهرة وبيشوف النيل","هرم مدرج في سقارة","مكتبة عظيمة على البحر في إسكندرية","معبد ضخم في الأقصر على الضفة الشرقية","قلعة على جبل المقطم فيها جامع محمد علي"];
+G.landmark={n:"معلم في جملة",e:"🏛️",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, tries=0;
+  function draw(){
+    var clue=G36[i%G36.length], pts=Math.max(1,3-tries);
+    shell(el,bar(sc,0)+"<p class='b1t'>معلم رقم "+ar(i+1)+"</p><p class='b1r'>"+U.esc(clue)+"</p>"+
+      "<p class='b1m'>التلميح "+ar(tries+1)+" · النقط لو عرفوا دلوقتي: "+ar(pts)+"</p>"+
+      "<div class='b1grid'>"+sc.map(function(x,k){return "<button class='b1opt' data-k='"+k+"'>"+pname(k)+" عرف</button>"}).join("")+"</div>"+
+      "<button class='b1stop' id='more' style='margin-top:9px;width:100%;height:46px;border-radius:14px'>تلميح تاني</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=pts; i++; tries=0; if(i>=10)return finish(el,sc,function(){G.landmark.play(el,g)}); draw() } });
+    el.querySelector('#more').onclick=function(){ tries++; if(tries>2){ i++; tries=0 } draw() };
+  }
+  draw();
+}};
+
+/* ٣٧) مسابقة الإملاء */
+var G37=["مسؤولية","ابتدائية","شاطئ","مؤمن","رأس"];
+G.spell={n:"مسابقة الإملاء",e:"✍️",d:"صعب",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0, k=0;
+  function draw(){
+    var w=G37[k%G37.length];
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يكتب</p><p class='b1m'>الحكم يقرا الكلمة في جملة</p>"+
+      "<input class='b1in' id='in' placeholder='اكتب الكلمة'>"+
+      "<button class='b1go' id='ok'>صحّح</button>");
+    el.querySelector('#ok').onclick=function(){
+      var v=(el.querySelector('#in').value||'').trim();
+      if(v===w)sc[t]+=2;
+      else{ var diff=0; for(var x=0;x<Math.max(v.length,w.length);x++)if(v[x]!==w[x])diff++; if(diff===1)sc[t]+=1 }
+      shell(el,"<p class='b1t'>الصح: "+U.esc(w)+"</p><p class='b1m'>كتبت: "+U.esc(v||"—")+"</p><button class='b1go' id='nx'>كمّل</button>");
+      el.querySelector('#nx').onclick=function(){ i++; k++; t=nt(t,n); if(i>=10*n)return finish(el,sc,function(){G.spell.play(el,g)}); draw() };
+    };
+  }
+  draw();
+}};
+
+/* ٣٨) لحن الجملة */
+var G38=["أنا رايح السوق أجيب عيش","الجو الناردة حلو قوي","مين أكل آخر حتة كنافة","القطر وصل المحطة بدري","افتح الشباك خلي الهوا يدخل"];
+G.tune={n:"لحن الجملة",e:"🎶",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0;
+  function draw(){
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يغني</p><p class='b1r'>«"+U.esc(G38[i%G38.length])+"»</p>"+
+      "<p class='b1m'>على لحن أغنية تعرفها، والباقي يخمنوا اللحن</p>"+
+      "<div class='b1grid'>"+sc.map(function(x,k){return k===t?"":"<button class='b1opt' data-k='"+k+"'>"+pname(k)+" عرف</button>"}).join("")+"</div>"+
+      "<button class='b1stop' id='no' style='margin-top:9px;width:100%;height:46px;border-radius:14px'>محدش عرف</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=2; sc[t]+=1; nxt() } });
+    el.querySelector('#no').onclick=nxt;
+    function nxt(){ i++; t=nt(t,n); if(sc.some(function(v){return v>=12}))return finish(el,sc,function(){G.tune.play(el,g)}); draw() }
+  }
+  draw();
+}};
+
+/* ٣٩) المكون الناقص */
+var G39=[
+ {d:"كشري",c:["أرز","عدس","مكرونة","صلصة"]},
+ {d:"ملوخية",c:["ملوخية","شوربة","ثوم"]},
+ {d:"فول مدمس",c:["فول","ليمون","زيت"]},
+ {d:"محشي",c:["ورق عنب","أرز","خضرة","صلصة"]},
+ {d:"كنافة",c:["كنافة","سمنة","شربات"]}
+];
+G.missing={n:"المكون الناقص",e:"🥘",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0;
+  function draw(){
+    var q=G39[i%G39.length];
+    shell(el,bar(sc,0)+"<p class='b1t'>"+U.esc(q.d)+"</p><p class='b1r'>"+q.c.map(U.esc).join(" · ")+" · ناقص إيه؟</p>"+
+      "<p class='b1m'>أول واحد يقول المكون الناقص الصح ياخد ٣ نقط</p>"+
+      "<div class='b1grid'>"+sc.map(function(x,k){return "<button class='b1opt' data-k='"+k+"'>"+pname(k)+" جاوب</button>"}).join("")+"</div>"+
+      "<button class='b1stop' id='none' style='margin-top:9px;width:100%;height:46px;border-radius:14px'>محدش عرف</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=3; nxt() } });
+    el.querySelector('#none').onclick=nxt;
+    function nxt(){ i++; if(i>=10)return finish(el,sc,function(){G.missing.play(el,g)}); draw() }
+  }
+  draw();
+}};
+
+/* ٤٠) شنطة الرحلة */
+var G40=["رحلة بحر","رحلة جبل","رحلة مدرسية","رحلة تخييم","رحلة شغل"];
+G.suitcase={n:"شنطة الرحلة",e:"🧳",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, alive=[], bag=[], t=0;
+  function init(){ alive=[]; for(var k=0;k<n;k++)alive.push(1); bag=[]; t=0 }
+  if(!alive.length)init();
+  function draw(){
+    shell(el,bar(sc,t)+"<p class='b1t'>"+U.esc(G40[round%G40.length])+"</p>"+
+      "<p class='b1r'>الشنطة: "+(bag.length?bag.map(U.esc).join(" · "):"—")+"</p>"+
+      "<p class='b1m'>"+pname(t)+" يكرر كل اللي اتقال ويضيف حاجة</p>"+
+      "<div class='b1row'><button class='b1go' id='add'>ضاف صح</button><button class='b1stop' id='out'>غلط · خرج</button></div>");
+    el.querySelector('#add').onclick=function(){
+      bag.push("حاجة "+ar(bag.length+1));
+      var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(alive[k])break }
+      t=k; draw();
+    };
+    el.querySelector('#out').onclick=function(){
+      alive[t]=0;
+      var rest=alive.map(function(a,k){return a?k:-1}).filter(function(k){return k>=0});
+      if(rest.length<=1){ if(rest.length)sc[rest[0]]+=5; round++; init(); if(round>=4)return finish(el,sc,function(){G.suitcase.play(el,g)}); }
+      else { var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(alive[k])break } t=k }
+      draw();
+    };
   }
   draw();
 }};

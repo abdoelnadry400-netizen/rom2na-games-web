@@ -35,13 +35,19 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
-        s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setTextZoom(100);
+        s.setLoadWithOverviewMode(false);   // was true: the WebView zoomed out and changed the CSS viewport
+        s.setTextZoom(100);                 // ignore the system font scale
+        s.setMinimumFontSize(1);
+        s.setMinimumLogicalFontSize(1);
+        s.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.NORMAL);
+        s.setDefaultFixedFontSize(13);
+        s.setDefaultFontSize(16);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
+        web.setInitialScale(0);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         web.setVerticalScrollBarEnabled(false);

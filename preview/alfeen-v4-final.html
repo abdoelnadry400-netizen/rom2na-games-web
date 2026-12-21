@@ -9949,6 +9949,204 @@ G.domino={n:"دومينو",e:"🁣",d:"متوسط",p:"من ٢ لاعبين",play
 }};
 })();
 
+/* ضامة — بورد ٨×٨، ١٢ قطعة لكل لاعب، أكل إجباري، أكل متسلسل، وترقية لملِك */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+
+G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(el,g){
+  var b=new Array(64).fill(0); /* 1 = قطعتك، -1 = الخصم، 2 = ملكك، -2 = ملك الخصم */
+  var turn="u", sel=null, moves=[], over=false, msg="", chain=null, caps=[0,0];
+
+  function idx(r,c){ return r*8+c }
+  function rowOf(i){ return Math.floor(i/8) }
+  function colOf(i){ return i%8 }
+  function inside(r,c){ return r>=0&&r<8&&c>=0&&c<8 }
+  function mine(v){ return v>0 }
+  function theirs(v){ return v<0 }
+  function isKing(v){ return Math.abs(v)===2 }
+
+  function setup(){
+    b=new Array(64).fill(0);
+    for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+      if((r+c)%2===1)continue;
+      if(r<3)b[idx(r,c)]=-1;
+      if(r>4)b[idx(r,c)]=1;
+    }
+    turn="u"; sel=null; moves=[]; over=false; chain=null; caps=[0,0];
+    msg="دورك — حرّك قطعة";
+  }
+  /* حركات قطعة واحدة (بدون أكل) */
+  function quiet(i){
+    var v=b[i], out=[];
+    if(!v)return out;
+    var r=rowOf(i), c=colOf(i), dirs=isKing(v)?[[-1,-1],[-1,1],[1,-1],[1,1]]:((v>0)?[[-1,-1],[-1,1]]:[[1,-1],[1,1]]);
+    dirs.forEach(function(d){
+      var steps=isKing(v)?8:1;
+      for(var s=1;s<=steps;s++){
+        var nr=r+d[0]*s, nc=c+d[1]*s;
+        if(!inside(nr,nc))break;
+        var t=b[idx(nr,nc)];
+        if(t!==0)break;
+        out.push({to:idx(nr,nc),cap:null});
+        if(!isKing(v))break;
+      }
+    });
+    return out;
+  }
+  /* أكلات قطعة واحدة */
+  function jumps(i){
+    var v=b[i], out=[];
+    if(!v)return out;
+    var r=rowOf(i), c=colOf(i), dirs=[[-1,-1],[-1,1],[1,-1],[1,1]];
+    dirs.forEach(function(d){
+      if(isKing(v)){
+        var s=1, victim=null;
+        while(true){
+          var nr=r+d[0]*s, nc=c+d[1]*s;
+          if(!inside(nr,nc))break;
+          var t=b[idx(nr,nc)];
+          if(t!==0){
+            if(victim||t*v>0)break;
+            victim=idx(nr,nc);
+          }else if(victim){
+            out.push({to:idx(nr,nc),cap:victim});
+          }
+          s++;
+        }
+      }else{
+        var mr=r+d[0], mc=c+d[1], lr=r+2*d[0], lc=c+2*d[1];
+        if(inside(mr,mc)&&inside(lr,lc)){
+          var mid=b[idx(mr,mc)], land=b[idx(lr,lc)];
+          if(mid*v<0&&land===0)out.push({to:idx(lr,lc),cap:idx(mr,mc)});
+        }
+      }
+    });
+    return out;
+  }
+  function allMoves(who){
+    var res=[];
+    for(var i=0;i<64;i++){
+      var v=b[i];
+      if(!v)continue;
+      if((who==="u")!==(v>0))continue;
+      jumps(i).forEach(function(m){ res.push({from:i,to:m.to,cap:m.cap}) });
+    }
+    if(res.length)return res;
+    for(var j=0;j<64;j++){
+      var w=b[j];
+      if(!w)continue;
+      if((who==="u")!==(w>0))continue;
+      quiet(j).forEach(function(m){ res.push({from:j,to:m.to,cap:null}) });
+    }
+    return res;
+  }
+  function applyMove(from,to,cap){
+    var v=b[from];
+    b[from]=0; b[to]=v;
+    if(cap!==null&&cap!==undefined)b[cap]=0;
+    if(v>0&&rowOf(to)===0)b[to]=2;
+    if(v<0&&rowOf(to)===7)b[to]=-2;
+    return v;
+  }
+  function render(){
+    var cells="";
+    for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+      var i=idx(r,c), v=b[i];
+      var dark=(r+c)%2===1;
+      var bg=dark?"color-mix(in srgb,var(--line) 55%,var(--card))":"var(--card)";
+      var piece="";
+      if(v){
+        var col=mine(v)?"var(--sc-g)":"var(--sc-r)";
+        piece="<span style='display:block;width:70%;height:70%;border-radius:50%;background:"+col+";border:2px solid "+(isKing(v)?"var(--acc,#F2B632)":"rgba(0,0,0,.3)")+";box-shadow:0 1px 2px rgba(0,0,0,.3)'></span>";
+      }
+      var isSel=(sel===i);
+      var isDest=moves.some(function(m){return m.to===i});
+      cells+="<div data-c='"+i+"'"+(isDest?" data-dest='1'":"")+" style='position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:"+bg+";border-radius:4px;border:1px solid "+(isSel?"var(--acc,#F2B632)":(isDest?"color-mix(in srgb,var(--acc,#F2B632) 55%,var(--line))":"transparent"))+";cursor:pointer'>"+piece+
+        (isDest?"<span style='position:absolute;width:22%;height:22%;border-radius:50%;background:var(--acc,#F2B632);opacity:.75'></span>":"")+"</div>";
+    }
+    var mineN=0,theirN=0;
+    b.forEach(function(v){ if(v>0)mineN++; if(v<0)theirN++ });
+    U.shell(el,
+      "<div class='ngbar'><span>قطعك <b>"+ar(mineN)+"</b></span><i>—</i><span>الخصم <b>"+ar(theirN)+"</b></span><i>—</i><span>أكلاتك <b>"+ar(caps[0])+"</b></span></div>"+
+      "<div class='ngcard' style='padding:12px'>"+
+        "<div class='s'>"+msg+"</div>"+
+        "<div style='display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;max-width:340px;margin:8px auto'>"+cells+"</div>"+
+      "</div>");
+    el.querySelectorAll('[data-c]').forEach(function(d){
+      d.onclick=function(){
+        if(over||turn!=="u")return;
+        var i=+d.dataset.c;
+        var mv=moves.filter(function(m){return m.to===i})[0];
+        if(mv){ return userPlay(mv) }
+        if(chain!==null){ msg="لازم تكمّل الأكل"; render(); return }
+        if(b[i]>0){
+          sel=i;
+          moves=jumps(i);
+          if(!moves.length)moves=quiet(i);
+          msg=moves.length?"اختار الخانة":"القطعة دي مش بتتحرك";
+          render();
+        }
+      };
+    });
+  }
+  function userPlay(mv){
+    applyMove(mv.from,mv.to,mv.cap);
+    if(mv.cap!==null&&mv.cap!==undefined)caps[0]++;
+    if(checkEnd())return;
+    if(mv.cap!==null&&mv.cap!==undefined){
+      var nxt=jumps(mv.to);
+      if(nxt.length){
+        chain=mv.to; sel=mv.to; moves=nxt;
+        msg="أكل — كمّل!"; render(); return;
+      }
+    }
+    chain=null; sel=null; moves=[];
+    turn="b"; msg="الخصم بيلعب…"; render();
+    setTimeout(botMove,520);
+  }
+  function botMove(){
+    if(over)return;
+    var opts=allMoves("b");
+    if(!opts.length)return finish("u");
+    var best=opts[0];
+    opts.forEach(function(m){ if(m.cap!==null&&best.cap===null)best=m });
+    applyMove(best.from,best.to,best.cap);
+    if(best.cap!==null)caps[1]++;
+    if(checkEnd())return;
+    if(best.cap!==null){
+      var nxt=jumps(best.to);
+      if(nxt.length){
+        var m2=nxt[0];
+        applyMove(m2.from,m2.to,m2.cap);
+        caps[1]++;
+        if(checkEnd())return;
+      }
+    }
+    turn="u"; sel=null; moves=[]; chain=null;
+    msg="دورك"; render();
+  }
+  function checkEnd(){
+    var myN=0, thN=0;
+    b.forEach(function(v){ if(v>0)myN++; if(v<0)thN++ });
+    if(thN===0){ finish("u"); return true }
+    if(myN===0){ finish("b"); return true }
+    if(!allMoves(turn==="u"?"b":"u").length){ finish(turn==="u"?"b":"u"); return true }
+    return false;
+  }
+  function finish(w){
+    over=true;
+    var myN=0, thN=0;
+    b.forEach(function(v){ if(v>0)myN++; if(v<0)thN++ });
+    U.result(el,{big:w==="u"?"🏆":"😅",title:w==="u"?"كسبت الضامة":"الخصم كسب",
+      sub:w==="u"?"خصمك مالوش قطع":"قطعك فضلت "+ar(myN),
+      score:[{l:"قطعك",v:ar(myN)},{l:"قطع الخصم",v:ar(thN)},{l:"أكلاتك",v:ar(caps[0])}],
+      again:function(){G.dama.play(el,g)}});
+  }
+  setup(); render();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

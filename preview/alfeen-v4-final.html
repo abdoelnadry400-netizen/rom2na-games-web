@@ -9105,6 +9105,9 @@ G.beforeafter={n:"قبل وبعد",e:"↔️",d:"سهل",p:"من ٢ لـ ١٢ ل
 (function(){
   var E=window.NGU?window.NGU.esc:function(s){return String(s)};
   function USER(){ try{ return JSON.parse(localStorage.getItem('arc-user')||'null') }catch(e){ return null } }
+  try{ window.emoImg=function(e,cls){ var src=''; try{ src=(typeof chipSrc==='function')?chipSrc(e):'' }catch(err){}
+    if(!src&&window.EMJC){ var c=window.EMJC[e]; if(c&&window.EMJ) src=window.EMJ[c]||'' }
+    return src?('<img class="'+(cls||'em2')+'" alt="" src="'+src+'">'):('<span class="'+(cls||'em2')+'">'+e+'</span>'); }; }catch(err){}
   var DUO=(function(){ try{ return G.slice(0,10).map(function(g){return g.id}) }catch(e){ return [] } })();
   window.__afxPlay=function(game){
     try{ curG=game; LS("arc-last",{id:game.id}); }catch(e){}

@@ -9610,6 +9610,221 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
 }};
 })();
 
+/* طاولة الزهر — بورد ٢٤ خانة، ١٥ قطعة لكل لاعب، زهر، أكل، بار، وخروج */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+
+G.tawla={n:"طاولة الزهر",e:"🎲",d:"صعب",p:"من ٢ لاعبين",play:function(el,g){
+  var pts=new Array(24).fill(0); /* موجب = قطعك، سالب = قطع الخصم */
+  var bar={u:0,b:0}, off={u:0,b:0}, turn="u", dice=[], used=[], sel=null, over=false, msg="", rolls=0, hits=0;
+
+  function setup(){
+    pts=new Array(24).fill(0);
+    pts[23]=2; pts[12]=5; pts[7]=3; pts[5]=5;
+    pts[0]=-2; pts[11]=-5; pts[16]=-3; pts[18]=-5;
+    bar={u:0,b:0}; off={u:0,b:0}; turn="u"; dice=[]; used=[]; sel=null; over=false; rolls=0; hits=0;
+  }
+  function myPts(v){ return v>0 }
+  function canLand(i,who){
+    var v=pts[i];
+    if(who==="u") return v>=-1;
+    return v<=1;
+  }
+  function homeAll(who){
+    if(who==="u"){
+      if(bar.u>0)return false;
+      for(var i=6;i<24;i++) if(pts[i]>0) return false;
+      return true;
+    }
+    if(bar.b>0)return false;
+    for(var j=0;j<18;j++) if(pts[j]<0) return false;
+    return true;
+  }
+  function dests(who,die){
+    var out=[];
+    if(who==="u"){
+      if(bar.u>0){ var e=24-die; if(e>=0&&e<=23&&canLand(e,"u"))out.push(e); return out }
+      for(var i=0;i<24;i++){
+        if(pts[i]<=0)continue;
+        var t=i-die;
+        if(t>=0){ if(canLand(t,"u"))out.push(t) }
+        else if(homeAll("u")){
+          if(i===die-1)out.push("off");
+          else if(i<die-1){ var higher=false; for(var k=i+1;k<6;k++) if(pts[k]>0) higher=true; if(!higher)out.push("off") }
+        }
+      }
+      return out;
+    }
+    if(bar.b>0){ var e2=die-1; if(e2>=0&&e2<=23&&canLand(e2,"b"))out.push(e2); return out }
+    for(var q=0;q<24;q++){
+      if(pts[q]>=0)continue;
+      var t2=q+die;
+      if(t2<=23){ if(canLand(t2,"b"))out.push(t2) }
+      else if(homeAll("b")){
+        if(q===24-die)out.push("off");
+        else if(q>24-die){ var lower=false; for(var m=18;m<q;m++) if(pts[m]<0) lower=true; if(!lower)out.push("off") }
+      }
+    }
+    return out;
+  }
+  function anyMove(who){
+    for(var i=0;i<dice.length;i++){ if(used[i])continue; if(dests(who,dice[i]).length) return true }
+    return false;
+  }
+  function apply(who,from,to,di){
+    var die=dice[di]; used[di]=true;
+    if(who==="u"){
+      if(from==="bar")bar.u--; else pts[from]--;
+      if(to==="off"){ off.u++; return }
+      if(pts[to]===-1){ pts[to]=0; bar.b++; hits++ }
+      pts[to]++;
+    }else{
+      if(from==="bar")bar.b--; else pts[from]++;
+      if(to==="off"){ off.b++; return }
+      if(pts[to]===1){ pts[to]=0; bar.u++ }
+      pts[to]--;
+    }
+  }
+  function nextTurn(){
+    used=[]; sel=null;
+    if(off.u>=15||off.b>=15)return;
+    turn=(turn==="u")?"b":"u";
+    dice=[];
+    if(turn==="b") setTimeout(botRoll,500);
+  }
+  function roll(){
+    if(over||turn!=="u"||dice.length)return;
+    rolls++;
+    var a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6);
+    dice=(a===b)?[a,a,a,a]:[a,b]; used=dice.map(function(){return false});
+    sel=null;
+    if(!anyMove("u")){ msg="مفيش حركة بالزهر ده — الدور للتاني"; render(); setTimeout(nextTurn,700); return }
+    msg="دورك — اختار قطعة";
+    render();
+  }
+  function botRoll(){
+    if(over||turn!=="b")return;
+    var a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6);
+    dice=(a===b)?[a,a,a,a]:[a,b]; used=dice.map(function(){return false});
+    botStep();
+  }
+  function botStep(){
+    if(over)return;
+    var best=null;
+    for(var i=0;i<dice.length;i++){
+      if(used[i])continue;
+      var who="b";
+      var opts=[];
+      if(bar.b>0) opts=dests("b",dice[i]).map(function(t){return {from:"bar",to:t}});
+      else for(var p=0;p<24;p++){ if(pts[p]>=0)continue; dests("b",dice[i]).forEach(function(t){
+        var ok=false;
+        if(t==="off") ok=(p===24-dice[i])||(p>24-dice[i]);
+        else ok=(t===p+dice[i]);
+        if(ok)opts.push({from:p,to:t});
+      }) }
+      opts.forEach(function(o){
+        var sc=Math.random();
+        if(o.to!=="off"&&pts[o.to]===1)sc+=5;
+        if(o.to==="off")sc+=3;
+        if(!best||sc>best.sc)best={from:o.from,to:o.to,di:i,sc:sc};
+      });
+    }
+    if(!best){ msg="الخصم مالوش حركة"; render(); setTimeout(nextTurn,600); return }
+    apply("b",best.from,best.to,best.di);
+    if(off.b>=15)return finish("b");
+    render();
+    if(anyMove("b"))setTimeout(botStep,520); else setTimeout(nextTurn,520);
+  }
+  function userMove(from,to){
+    var di=-1;
+    for(var i=0;i<dice.length;i++){
+      if(used[i])continue;
+      var d=dests("u",dice[i]);
+      if(d.indexOf(to)<0)continue;
+      if(from==="bar"&&bar.u>0){ di=i; break }
+      if(from!=="bar"&&to!=="off"&&to===from-dice[i]){ di=i; break }
+      if(to==="off"){ di=i; break }
+    }
+    if(di<0)return;
+    apply("u",from,to,di);
+    sel=null;
+    if(off.u>=15)return finish("u");
+    if(anyMove("u")){ msg="كمّل لعب"; render() }
+    else { msg="خلصت حركاتك"; render(); setTimeout(nextTurn,650) }
+  }
+  function finish(w){
+    over=true;
+    U.result(el,{big:w==="u"?"🏆":"😅",title:w==="u"?"كسبت الطاولة":"الخصم كسب",
+      sub:w==="u"?"طلعّت كل قطعك":"قطعك اللي طلعت: "+ar(off.u)+" من ١٥",
+      score:[{l:"قطعك اللي طلعت",v:ar(off.u)},{l:"قطع الخصم",v:ar(off.b)},{l:"أكلات",v:ar(hits)},{l:"رميات",v:ar(rolls)}],
+      again:function(){G.tawla.play(el,g)}});
+  }
+  function render(){
+    function ptHTML(i){
+      var v=pts[i], n=Math.abs(v), who=v>0?"u":(v<0?"b":"");
+      var col=who==="u"?"var(--sc-g)":(who==="b"?"var(--sc-r)":"transparent");
+      var isSel=(sel===i);
+      var discs="";
+      if(n>0){
+        var show=Math.min(n,5);
+        for(var d=0;d<show;d++){
+          discs+="<span style='display:block;width:13px;height:13px;border-radius:50%;margin:1px auto;background:"+col+";border:1px solid rgba(0,0,0,.25);box-shadow:0 1px 1px rgba(0,0,0,.25)'></span>";
+        }
+        if(n>5)discs+="<span style='display:block;font-size:9px;font-weight:800;text-align:center;color:var(--ink);opacity:.85'>"+ar(n)+"</span>";
+      }
+      var topSide=(i>=12);
+      return "<div data-pt='"+i+"' style='position:relative;height:72px;border-radius:7px;border:1px solid "+(isSel?"var(--acc,#F2B632)":"var(--line)")+";background:"+(who?"color-mix(in srgb,"+col+" 10%,var(--card))":"var(--card)")+";cursor:pointer;display:flex;flex-direction:"+(topSide?"column":"column-reverse")+";justify-content:flex-start;padding:2px'>"+
+        "<span style='position:absolute;"+(topSide?"bottom":"top")+":1px;left:3px;font-size:8px;opacity:.5'>"+ar(i+1)+"</span>"+discs+"</div>";
+    }
+    var top="",bot="";
+    for(var i=12;i<24;i++)top+=ptHTML(i);
+    for(var j=0;j<12;j++)bot+=ptHTML(j);
+    var dhtml=dice.length?dice.map(function(d,k){return "<span style='display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:7px;font-weight:800;background:"+(used[k]?"var(--card)":"color-mix(in srgb,var(--acc,#F2B632) 32%,var(--card))")+";color:var(--ink);margin:0 3px;opacity:"+(used[k]?".45":"1")+"'>"+ar(d)+"</span>"}).join(""):"<span class='s'>ارمي الزهر</span>";
+    var destHTML="";
+    if(turn==="u"&&bar.u>0&&dice.length&&!over){
+      destHTML+="<div class='s'><button id='barin' style='margin:4px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--acc,#F2B632) 28%,var(--card));color:var(--ink);font:inherit;font-weight:800'>دخّل قطعة من البار</button></div>";
+    }
+    if(turn==="u"&&sel!==null&&dice.length){
+      var opts=[];
+      for(var q=0;q<dice.length;q++){ if(used[q])continue; dests("u",dice[q]).forEach(function(t){ if(opts.indexOf(t)<0)opts.push(t) }) }
+      destHTML="<div class='s'>اختار الوجهة: "+opts.map(function(t){
+        return "<button class='twd' data-to='"+t+"' style='margin:3px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700'>"+(t==="off"?"خروج":"خانة "+ar(t+1))+"</button>";
+      }).join("")+"</div>";
+    }
+    U.shell(el,
+      "<div class='ngbar'><span>طلعّت <b>"+ar(off.u)+"</b></span><i>—</i><span>الخصم طلّع <b>"+ar(off.b)+"</b></span></div>"+
+      "<div class='ngcard' style='padding:12px'>"+
+        "<div class='s'>"+msg+"</div>"+
+        "<div style='display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:4px 0'>"+top+"</div>"+
+        "<div style='display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0'>"+
+          "<span class='s'>البار: إنت "+ar(bar.u)+" · الخصم "+ar(bar.b)+"</span><span>"+dhtml+"</span></div>"+
+        "<div style='display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:4px 0'>"+bot+"</div>"+
+        (bar.u>0&&turn==="u"?"<div class='s'>عندك قطع في البار — لازم تدخلها الأول</div>":"")+
+        destHTML+
+      "</div>"+
+      "<div class='ngbtn'><button id='rl'>ارمي الزهر</button></div>");
+    el.querySelectorAll('[data-pt]').forEach(function(b){
+      b.onclick=function(){
+        if(over||turn!=="u"||!dice.length)return;
+        var i=+b.dataset.pt;
+        if(bar.u>0){ msg="لازم تدخل القطع اللي في البار"; render(); return }
+        if(pts[i]>0){ sel=i; msg="اختار الوجهة"; render() }
+      };
+    });
+    var bi=el.querySelector('#barin');
+    if(bi)bi.onclick=function(){ sel="bar"; msg="اختار الوجهة"; render() };
+    el.querySelectorAll('.twd').forEach(function(b){
+      b.onclick=function(){ var to=b.dataset.to; userMove(sel,(to==="off")?"off":+to) };
+    });
+    var rl=el.querySelector('#rl'); if(rl)rl.onclick=roll;
+  }
+  setup();
+  msg="ارمي الزهر — إنت الأخضر — بتتحرك من ٢٤ ناحية ١، وتخرج من تحت";
+  render();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

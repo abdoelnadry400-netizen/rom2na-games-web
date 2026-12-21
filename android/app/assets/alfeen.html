@@ -770,7 +770,7 @@ html[dir=rtl] #dot{left:auto;right:12px}
     "\uD83C\uDF0A": 200, "\uD83D\uDC22": 130, "\uD83E\uDD84": 300, "\uD83D\uDC1D": 50, "\uD83C\uDF4E": 0,
     "\uD83C\uDF4B": 50, "\uD83C\uDF47": 280, "\uD83C\uDF53": 350, "\uD83C\uDF38": 330, "\uD83C\uDF3B": 48,
     "\uD83C\uDF42": 25, "\u2744": 195, "\uD83C\uDF08": 300, "\uD83D\uDC51": 45, "\uD83D\uDC8E": 190,
-    "\uD83E\uDDFF": 210, "\uD83C\uDFAA": 340, "\uD83C\uDFAC": 260, "\uD83D\uDCF7": 210, "\uD83C\uDFA7": 260,
+    "\uD83C\uDFAA": 340, "\uD83C\uDFAC": 260, "\uD83D\uDCF7": 210, "\uD83C\uDFA7": 260,
     "\uD83E\uDDED": 30, "\u23F0": 210, "\uD83D\uDD2E": 280, "\uD83C\uDF8A": 340, "\uD83D\uDC42": 190,
     "\uD83D\uDC4D": 45, "\uD83D\uDC4E": 0, "\uD83D\uDC83": 300, "\uD83C\uDFB8": 25, "\uD83C\uDFB9": 210,
     "\uD83D\uDE02": 48, "\uD83D\uDE0E": 210, "\uD83E\uDD2F": 45, "\uD83E\uDD14": 265, "\uD83D\uDC7B": 275,
@@ -894,7 +894,7 @@ const T={ar:{
 "Recent":"الأخيرة","Favorites":"المفضلة","New":"الجديدة","Popular":"الشائعة","Puzzle":"ألغاز","Arcade":"أركيد","All":"الكل","Locked":"مقفلة","General":"عام","Audio":"الصوت",
 "Won 3 in a row":"فاز 3 مرات متتالية","New this week":"جديد هذا الأسبوع","Racing, solo":"سباقات، فردية","Fast, 1 player":"سريعة، لاعب واحد",
 "Music":"الموسيقى","On":"تشغيل","Effects":"المؤثرات","Vibration":"الاهتزاز","Light":"خفيف","Name":"الاسم","Change your name":"غيّر اسمك","Avatar":"الصورة الرمزية","Pick a new look":"اختر مظهرًا جديدًا","Sign out":"تسجيل الخروج","Leave this device":"اترك هذا الجهاز",
-"Recent in":"الأخيرة في","Opened":"تم فتح","New":"جديد","Main":"الرئيسية","Section":"القسم","Profile picture":"صورة الملف الشخصي"
+"Recent in":"الأخيرة في","Opened":"تم فتح","Main":"الرئيسية","Section":"القسم","Profile picture":"صورة الملف الشخصي"
 }};
 const $=s=>document.querySelector(s);
 const bar=$("#bar"),tabs=[...bar.querySelectorAll("button")],dot=$("#dot"),pop=$("#pop"),toast=$("#toast"),tb=$("#top"),chrome=$("#chrome"),main=$("main");
@@ -1850,7 +1850,7 @@ function trending(){
 /* ---------- الغرف (أونلاين) ---------- */
 var RMB=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 var RMAL="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-var R={on:0,code:"",host:0,id:"",name:"",em:"\uD83D\uDE42",ps:[],game:null,sc:{},turn:0,net:null,up:0,page:"",timer:0,alive:0};
+var R={on:0,code:"",host:0,id:"",name:"",em:"\uD83D\uDE42",ps:[],game:null,sc:{},turn:0,net:null,up:0,page:"",timer:0,alive:0,hk:"",hkP:"",hkSet:0};
 function rmUid(){return Math.random().toString(36).slice(2,10)}
 function rmCode(){var s="";for(var i=0;i<4;i++)s+=RMAL.charAt(Math.random()*RMAL.length|0);return s}
 function rmEnc(s){return new TextEncoder().encode(s)}
@@ -1940,12 +1940,15 @@ function rmMe(){var u=USER()||{};R.name=(u.name||"لاعب").slice(0,16);R.em=u.
 function rmHello(){if(!R.on)return;if(R.host){rmCast()}else{rmSend({t:"hi",id:R.id,n:R.name,e:R.em});rmSend({t:"who",id:R.id})}}
 function rmCast(){
   if(!R.host||!R.on)return;
-  rmSend({t:"ro",id:R.id,ps:R.ps.map(function(p){return{id:p.id,n:p.n,e:p.e,h:p.h?1:0}}),g:R.game,sc:R.sc,turn:R.turn});
+  rmSend({t:"ro",id:R.id,hk:R.hk||"",ps:R.ps.map(function(p){return{id:p.id,n:p.n,e:p.e,h:p.h?1:0}}),g:R.game,sc:R.sc,turn:R.turn});
 }
 function rmGot(m){
   if(!m||!m.t)return;
   if(m.t==="ro"&&!R.host){
     if(m.id&&m.id===R.id)return;
+    var _hk=String(m.hk||"");
+    if(!R.hkSet){R.hkP=_hk;R.hkSet=1}
+    else if(_hk!==R.hkP)return;
     R.alive=Date.now();
     var sig=JSON.stringify([m.ps,m.g,m.sc,m.turn]);
     if(sig===R.sig&&R.page==="game"){return}
@@ -1993,7 +1996,7 @@ function rmStat(){
   if(!R.host&&R.up===1&&R.alive&&Date.now()-R.alive>24000)return "المضيف مش بيرد — يمكن قفل الغرفة";
   if(R.up===-1)return "النت مش واصل، جرّب تاني";
   if(R.up===0)return "بيتصل…";
-  return "متصل • "+R.ps.length+" لاعبين في الغرفة";
+  return "متصل • "+String(R.ps.length).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})+" لاعبين في الغرفة";
 }
 function rmEsc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function rmId(x){x=String(x==null?"":x);return /^[A-Za-z0-9_-]{1,32}$/.test(x)?x:""}
@@ -2056,7 +2059,7 @@ function rmPage(p){
       "<div class='gc'><h3 style='margin:0 0 4px;text-align:start'>اختار لعبة الغرفة</h3><div class='rmgs'>"+rmGameList()+"</div>"+
       "<button class='b go2' id='rmstart'"+(R.game?"":" disabled style='opacity:.45'")+">\u25B6\uFE0F ابدأ اللعبة للكل</button></div>"
       :
-      "<div class='gc'><p class='ms' style='margin:0'>"+(R.game?("اللعبة المختارة: "+R.game.e+" "+R.game.n):"مستنيين المضيف يختار لعبة…")+"</p></div>")+
+      "<div class='gc'><p class='ms' style='margin:0'>"+(R.game?("اللعبة المختارة: "+rmEsc(R.game.e)+" "+rmEsc(R.game.n)):"مستنيين المضيف يختار لعبة…")+"</p></div>")+
     "<button class='b go2' id='rmout' style='background:#EF5A5A;color:#fff;border-color:transparent;margin-top:14px'>\uD83D\uDEAA اخرج من الغرفة</button>");
   $("#cl").onclick=function(){gm.classList.remove("on");gm.innerHTML="";syncBk()};
   $("#rmcp").onclick=function(){
@@ -2094,14 +2097,14 @@ function rmGame(){
   var gg=G.filter(function(x){return x.id===g.i})[0]||{};
   ov("<div class='gc'><div class='rmbar'><span class='rmk'>"+R.code+"</span><span class='rmstat2'>"+rmStat()+"</span></div>"+
     "<div class='rmps'>"+rmPsHTML(1)+"</div>"+
-    "<div class='gc-top' style='margin-top:6px'><span class='gc-ic' style='background:"+((SCREENS[1]&&SCREENS[1].c)||"#7EE0C3")+"'>"+(g.e||"\uD83C\uDFAE")+"</span><h2>"+g.n+"</h2><p>"+(g.p||"")+"</p></div>"+
+    "<div class='gc-top' style='margin-top:6px'><span class='gc-ic' style='background:"+((SCREENS[1]&&SCREENS[1].c)||"#7EE0C3")+"'>"+rmEsc(g.e||"\uD83C\uDFAE")+"</span><h2>"+rmEsc(g.n)+"</h2><p>"+rmEsc(g.p||"")+"</p></div>"+
     "<button class='b go2' id='rmplay' style='margin-top:4px'>\u25B6\uFE0F العب اللعبة</button>"+
     (R.host?
       "<button class='b go2' id='rmnext' style='margin-top:8px'>\u27A1\uFE0F الدور للي بعده</button>"+
       "<button class='b go2' id='rmback' style='margin-top:8px'>\uD83D\uDD01 رجّع الكل للغرفة</button>"+
       "<p class='rmst'>دوس على كبسولة أي لاعب تديله نقطة</p>"
       :
-      "<p class='rmst'>"+(R.ps[R.turn]?("الدور على "+R.ps[R.turn].n):"")+"</p>")+
+      "<p class='rmst'>"+(R.ps[R.turn]?("الدور على "+rmEsc(R.ps[R.turn].n)):"")+"</p>")+
     "</div>");
   $("#cl").onclick=function(){gm.classList.remove("on");gm.innerHTML="";syncBk()};
   gm.querySelectorAll("[data-p]").forEach(function(b){
@@ -2133,7 +2136,7 @@ function rmLeave(){
   rmSend({t:"bye",id:R.id,host:R.host?1:0});
   clearInterval(R.timer);
   if(R.net)R.net.stop();
-  R.on=0;R.page="";R.net=null;R.ps=[];R.game=null;R.sc={};R.turn=0;R.up=0;
+  R.on=0;R.page="";R.net=null;R.ps=[];R.game=null;R.sc={};R.turn=0;R.up=0;R.hk="";R.hkP="";R.hkSet=0;
   try{LS("arc-room",null)}catch(e){}
   gm.classList.remove("on");gm.innerHTML="";syncBk();
   rooms();
@@ -2146,7 +2149,7 @@ function rooms(){
     "<div id='rjin' style='display:none'><input id='rci' class='rmin' maxlength='4' inputmode='latin' autocomplete='off' placeholder='CODE'><button class='b go2' id='rgo'>دخول الغرفة</button></div>"+
     "<p class='rmst'>محتاج نت عشان الغرف تشتغل</p></div>");
   $("#rc").onclick=function(){
-    R.id=rmUid();R.on=1;R.host=1;R.code=rmCode();rmMe();
+    R.id=rmUid();R.on=1;R.host=1;R.code=rmCode();R.hk=rmUid()+rmUid();R.hkP="";R.hkSet=0;rmMe();
     R.ps=[{id:R.id,n:R.name,e:R.em,h:1,at:Date.now()}];R.sc={};R.game=null;R.turn=0;R.up=0;
     try{LS("arc-room",{c:R.code,h:1})}catch(e){}
     R.net=rmNet();rmTimers();rmPage("lobby");
@@ -2165,6 +2168,7 @@ function rmResume(){
     var v=LS("arc-room");
     if(!v||!v.c||R.on||!USER())return;
     R.id=rmUid();R.on=1;R.host=v.h?1:0;R.code=v.c;R.ps=[];R.sc={};R.game=null;R.turn=0;R.up=0;R.alive=Date.now();
+    R.hk=R.host?(rmUid()+rmUid()):"";R.hkP="";R.hkSet=0;
     rmMe();
     if(R.host)R.ps=[{id:R.id,n:R.name,e:R.em,h:1,at:Date.now()}];
     R.net=rmNet();rmTimers();
@@ -2176,6 +2180,7 @@ function rmJoin(){
   var el=$("#rci"),c=(el&&el.value||"").trim().toUpperCase();
   if(c.length<4){flash("اكتب الكود ٤ حروف","error");return}
   R.id=rmUid();R.on=1;R.host=0;R.code=c;R.ps=[];R.sc={};R.game=null;R.turn=0;R.up=0;R.alive=Date.now();
+  R.hk="";R.hkP="";R.hkSet=0;
   rmMe();try{LS("arc-room",{c:c,h:0})}catch(e){}R.net=rmNet();rmTimers();rmPage("lobby");
 }
 
@@ -3667,7 +3672,9 @@ html body .xic svg{stroke:#1B1740!important}
 (function(){
   function upd(){
     try{
-      var n=(window.G?G.length:0)+((window.DG&&DG.length)?DG.length*6:0);
+      var gn=0;try{gn=(typeof G!=='undefined'&&G&&G.length)?G.length:0}catch(e){}
+      var dn=0;try{dn=(window.DG&&DG.length)?DG.length*6:0}catch(e){}
+      var n=gn+dn;
       if(!n)return;
       var txt=n.toLocaleString('ar-EG');
       document.querySelectorAll('[data-gcount]').forEach(function(e){e.textContent=txt});

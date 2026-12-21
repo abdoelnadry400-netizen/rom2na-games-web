@@ -10272,7 +10272,7 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
     }
     var hand=tokens[0].map(function(pos,i){
       var can=canMove(0,i);
-      return "<button class='jt' data-i='"+i+"' style='background:none;border:0;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;color:"+(can?"var(--ink)":"var(--mute)")+"'>بيدق "+(i+1)+"</button>";
+      return "<button class='jt' data-i='"+i+"' style='background:none;border:0;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;color:"+(can?"var(--ink)":"var(--mute)")+"'>بيدق "+U.fmt(i+1)+"</button>";
     }).join("");
     var opp=0; ORDER.forEach(function(p){ if(p!==0)opp+=caps[p] });
     var mineHome=tokens[0].filter(function(t){return t===56}).length;

@@ -12,7 +12,9 @@ VERSION_CODE=$(grep -oP 'VERSION_CODE=\K.*' version.properties)
 VERSION_NAME=$(grep -oP 'VERSION_NAME=\K.*' version.properties)
 
 SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
-if [ ! -d "$SDK/build-tools/34.0.0" ]; then
+BT_DIR="$SDK/build-tools/34.0.0"
+AJ_JAR="$SDK/platforms/android-34/android.jar"
+if [ ! -d "$BT_DIR" ] || [ ! -f "$AJ_JAR" ]; then
   mkdir -p "$SDK/cmdline-tools"
   curl -sSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
   unzip -q /tmp/cmdline.zip -d "$SDK/cmdline-tools"

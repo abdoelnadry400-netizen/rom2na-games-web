@@ -7277,6 +7277,265 @@ G.voice={n:"مين صاحب الصوت؟",e:"🎤",d:"متوسط",p:"من ٤ ل�
 }};
 })();
 
+/* ===== الدفعة ٣ من الـ١٠٠ (ألعاب ٢١–٣٠) — محتوى من ملف ميوز ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+function pcN(){var n=(window.__pc&&window.__pc.n)||2;return Math.max(2,Math.min(12,n))}
+function pname(i){return "لاعب "+ar(i+1)}
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c'>"+inner+"</div>");return el.firstChild}
+function bar(sc,t){return "<div class='b1bar'><span>"+pname(t)+"</span><span class='b1sc'>"+sc.map(function(v,i){return "<i"+(i===t?" class='on'":"")+">"+ar(v)+"</i>"}).join("")+"</span></div>"}
+function finish(el,sc,again){
+  var best=0;sc.forEach(function(v,i){if(v>sc[best])best=i});
+  U.result(el,{title:pname(best)+" كسب",sub:"أعلى مجموع نقط",score:sc.map(function(v,i){return{l:pname(i),v:v}}),again:again});
+}
+function nt(t,n){return (t+1)%n}
+function mk(n){var a=[];for(var i=0;i<n;i++)a.push(0);return a}
+
+/* ٢١) ترتيب صامت */
+var G21=["حسب الطول","حسب شهر الميلاد","حسب مقاس الجزمة","حسب عدد حروف الاسم الأول","حسب وقت الصحيان النهاردة"];
+G.silentorder={n:"ترتيب صامت",e:"🤐",d:"سهل",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), total=0, i=0, left=60, iv=null;
+  function draw(){
+    var crit=G21[i%G21.length]; left=60;
+    shell(el,"<p class='b1t'>المعيار: "+U.esc(crit)+"</p>"+
+      "<p class='b1m'>ممنوع الكلام — إشارات بس · <b>"+ar(left)+"</b> ثانية</p>"+
+      "<div class='b1row'><button class='b1go' id='done'>خلص الترتيب</button></div>"+
+      "<p class='b1m'>نقط الفرقة: <b>"+ar(total)+"</b> / ٢٥</p>");
+    el.querySelector('#done').onclick=function(){
+      clearInterval(iv); iv=null;
+      shell(el,"<p class='b1t'>كام واحد وقف صح؟</p><div class='b1grid'>"+
+        [0,1,2,3,4,5,6,7,8,9,10,11,12].slice(0,n+1).map(function(k){return "<button class='b1opt' data-k='"+k+"'>"+ar(k)+"</button>"}).join("")+"</div>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+        total+=+b.dataset.k; i++;
+        if(i>=5||total>=25)return U.result(el,{title:total>=25?"الفرقة كسبت":"خلصت المعايير",sub:"جمعتوا "+ar(total)+" من ٢٥",score:[{l:"نقط الفرقة",v:total}],again:function(){G.silentorder.play(el,g)}});
+        draw();
+      }});
+    };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1m b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var d=el.querySelector('#done'); if(d)d.click()} },1000);
+  }
+  draw();
+}};
+
+/* ٢٢) كلمة في جيبك */
+var G22=[
+ {w:"بطيخ",topic:"الأكل"},{w:"قطر",topic:"السفر"},{w:"مطر",topic:"الجو"},{w:"كورة",topic:"الرياضة"},{w:"سوق",topic:"الشرا"}
+];
+G.pocket={n:"كلمة في جيبك",e:"🫃",d:"صعب",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, p=0, left=120, iv=null;
+  function draw(){
+    var c=G22[round%G22.length];
+    if(p<n){
+      shell(el,bar(sc,p)+"<p class='b1t'>"+pname(p)+"</p><p class='b1r'>كلمتك: "+U.esc(c.w)+" · خلي "+pname(nt(p,n))+" يقولها</p>"+
+        "<p class='b1m'>غطّي الشاشة وسلّم</p><button class='b1go' id='nx'>شفتها</button>");
+      el.querySelector('#nx').onclick=function(){ p++; draw() };
+      return;
+    }
+    left=120;
+    shell(el,bar(sc,0)+"<p class='b1t'>اتكلموا في: "+U.esc(c.topic)+"</p><p class='b1m'>دقيقتين · <b>"+ar(left)+"</b></p>"+
+      "<button class='b1go' id='end'>خلص الكلام · احسبوا</button>");
+    el.querySelector('#end').onclick=function(){ clearInterval(iv); iv=null; settle(0) };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1m b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var e=el.querySelector('#end'); if(e)e.click()} },1000);
+    function settle(k){
+      if(k>=n){
+        round++;
+        if(round>=4)return finish(el,sc,function(){G.pocket.play(el,g)});
+        p=0; draw(); return;
+      }
+      shell(el,bar(sc,k)+"<p class='b1t'>"+pname(k)+"</p><p class='b1r'>كلمته: "+U.esc(G22[round%G22.length].w)+"</p>"+
+        "<p class='b1m'>اتقالت في الكلام؟</p>"+
+        "<div class='b1row'><button class='b1go' id='y'>اتقالت (+٣)</button><button class='b1stop' id='no'>لأ</button></div>");
+      el.querySelector('#y').onclick=function(){ sc[k]+=3; settle(k+1) };
+      el.querySelector('#no').onclick=function(){ settle(k+1) };
+    }
+  }
+  draw();
+}};
+
+/* ٢٣) عين الصقر */
+var G23=["غيّر مكان الساعة","اقلع النضارة","بدّل ترتيب الأساور","افتح زرار قميص","غيّر تسريحة شعرك بإيدك"];
+G.eagle={n:"عين الصقر",e:"🦅",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0;
+  function draw(){
+    shell(el,bar(sc,0)+"<p class='b1t'>التغيير</p><p class='b1r'>"+U.esc(G23[i%G23.length])+"</p>"+
+      "<p class='b1m'>بصّوا ١٠ ثواني، المتطوع يدير وشه ويغيّر حاجة، وبعدين أول واحد يلاحظ</p>"+
+      "<div class='b1grid'>"+sc.map(function(v,k){return "<button class='b1opt' data-k='"+k+"'>"+pname(k)+"</button>"}).join("")+"</div>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){
+      sc[+b.dataset.k]+=2; i++;
+      if(sc.some(function(v){return v>=12}))return finish(el,sc,function(){G.eagle.play(el,g)});
+      draw();
+    }});
+  }
+  draw();
+}};
+
+/* ٢٤) سلسلة الحركات */
+var G24=["ابدأ بتصفيقة","ابدأ برفع إيد","ابدأ بخبطة على الترابيزة","ابدأ بهز كتف","ابدأ بفرقعة صوابع"];
+G.chain={n:"سلسلة الحركات",e:"🕺",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, alive=[];
+  function init(){ alive=[]; for(var k=0;k<n;k++)alive.push(1) }
+  if(!alive.length)init();
+  function draw(){
+    shell(el,bar(sc,0)+"<p class='b1t'>الجولة "+ar(round+1)+"</p><p class='b1r'>"+U.esc(G24[round%G24.length])+"</p>"+
+      "<p class='b1m'>كل واحد يكرر اللي قبله ويضيف حركة. اللي يغلط يخرج</p>"+
+      "<div class='b1grid'>"+alive.map(function(a,k){return a?"<button class='b1opt' data-k='"+k+"'>"+pname(k)+" خرج</button>":""}).join("")+"</div>"+
+      "<button class='b1go' id='end' style='margin-top:9px'>خلصت الجولة</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ alive[+b.dataset.k]=0; draw() } });
+    el.querySelector('#end').onclick=function(){
+      var rest=alive.map(function(a,k){return a?k:-1}).filter(function(k){return k>=0});
+      if(rest.length<=1){ if(rest.length)sc[rest[0]]+=5; round++; init();
+        if(round>=4)return finish(el,sc,function(){G.chain.play(el,g)});
+      }
+      draw();
+    };
+  }
+  draw();
+}};
+
+/* ٢٥) أغنية فيها كلمة */
+var G25=["حب","ليل","قلب","عين","دنيا"];
+G.song={n:"أغنية فيها كلمة",e:"🎵",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, t=0, out=[], left=15, iv=null;
+  function draw(){
+    var w=G25[round%G25.length];
+    if(out.length>=n-1){
+      var rest=[]; for(var k=0;k<n;k++)if(out.indexOf(k)<0)rest.push(k);
+      if(rest.length)sc[rest[0]]+=5;
+      round++; out=[];
+      if(round>=4)return finish(el,sc,function(){G.song.play(el,g)});
+    }
+    left=15;
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b></p><p class='b1r'>غنّي مقطع فيه كلمة «"+U.esc(G25[round%G25.length])+"»</p>"+
+      "<div class='b1row'><button class='b1go' id='ok'>غنّى</button><button class='b1stop' id='no'>عطّل · خرج</button></div>");
+    el.querySelector('#ok').onclick=function(){ clearInterval(iv); iv=null; t=next() };
+    el.querySelector('#no').onclick=function(){ clearInterval(iv); iv=null; out.push(t); t=next() };
+    function next(){ var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(out.indexOf(k)<0)return k } return t }
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var no=el.querySelector('#no'); if(no)no.click()} },1000);
+  }
+  draw();
+}};
+
+/* ٢٦) حكاية الثلاجة */
+var G26=["ثلاجة","غسالة","مراية","كرسي","منبه"];
+G.tale={n:"حكاية الثلاجة",e:"🧊",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0, p=0, guesses=[];
+  function draw(){
+    var thing=G26[i%G26.length];
+    if(p===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" الراوي</p><p class='b1r'>"+U.esc(thing)+"</p>"+
+        "<p class='b1m'>احكي دقيقة بضمير المتكلم من غير ما تقول اسمها</p><button class='b1go' id='go'>غطّيت · ابدأ الحكي</button>");
+      el.querySelector('#go').onclick=function(){ p=1; guesses=[]; draw() };
+      return;
+    }
+    if(p<=n){
+      var who=p-1;
+      if(who===t){ p++; draw(); return }
+      shell(el,bar(sc,who)+"<p class='b1t'>"+pname(who)+" يخمّن</p>"+
+        "<input class='b1in' id='gs' placeholder='انت إيه؟'><button class='b1go' id='nx'>غطّي وسلّم</button>");
+      el.querySelector('#nx').onclick=function(){ guesses.push((el.querySelector('#gs').value||'').trim()); p++; draw() };
+      return;
+    }
+    var right=0; guesses.forEach(function(v,k){ var who=(k<t?k:k+1); if(v&&thing.indexOf(v)>=0){ sc[who]+=2; right++ } });
+    if(right>(n-1)/2)sc[t]+=1;
+    shell(el,"<p class='b1t'>الحاجة كانت: "+U.esc(thing)+"</p><p class='b1m'>"+ar(right)+" عرفوها</p><button class='b1go' id='nx'>كمّل</button>");
+    el.querySelector('#nx').onclick=function(){ p=0; i++; t=nt(t,n); if(sc.some(function(v){return v>=12}))return finish(el,sc,function(){G.tale.play(el,g)}); draw() };
+  }
+  draw();
+}};
+
+/* ٢٧) دوس عند الكلمة */
+var G27=[
+ {c:"فاكهة",w:["كرسي","تفاح","باب","موز","قلم"]},
+ {c:"حيوان",w:["سمكة","كتاب","قطة","ساعة","حصان"]},
+ {c:"لون",w:["أحمر","ترابيزة","أزرق","شباك","أخضر"]},
+ {c:"أكلة",w:["كشري","عربية","فول","مدرسة","طعمية"]},
+ {c:"مدينة",w:["طنطا","بحر","أسيوط","جبل","المنصورة"]}
+];
+G.tapword={n:"دوس عند الكلمة",e:"👆",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), t=0, idx=0, wi=0, rounds=0;
+  function draw(){
+    var q=G27[idx%G27.length], word=q.w[wi%q.w.length];
+    shell(el,bar(sc,t)+"<p class='b1t'>الفئة: "+U.esc(q.c)+"</p><div class='b1big'>"+U.esc(word)+"</div>"+
+      "<div class='b1row'><button class='b1go' id='tap'>دوس</button><button class='b1stop' id='skip'>اللي بعدها</button></div>");
+    el.querySelector('#tap').onclick=function(){
+      var ok=q.w.indexOf(word)>=0&&inCat(q.c,word);
+      sc[t]+= ok?1:-1; advance();
+    };
+    el.querySelector('#skip').onclick=advance;
+    function advance(){ wi++; if(wi%q.w.length===0){ idx++; rounds++; if(rounds>=3*n)return end(); t=nt(t,n) } draw() }
+  }
+  function inCat(c,w){
+    var m={"فاكهة":["تفاح","موز"],"حيوان":["سمكة","قطة","حصان"],"لون":["أحمر","أزرق","أخضر"],"أكلة":["كشري","فول","طعمية"],"مدينة":["طنطا","أسيوط","المنصورة"]};
+    return (m[c]||[]).indexOf(w)>=0;
+  }
+  function end(){ finish(el,sc,function(){G.tapword.play(el,g)}) }
+  draw();
+}};
+
+/* ٢٨) مين قعد فين؟ */
+var G28=["بدّلوا مكانين جنب بعض","بدّلوا مكانين بعاد","بدّلوا ٣ أماكن","بدّلوا مكانين مرتين","محدش بدّل خالص"];
+G.seats={n:"مين قعد فين؟",e:"🪑",d:"متوسط",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0;
+  function draw(){
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يغمض عينه</p><p class='b1r'>"+U.esc(G28[i%G28.length])+"</p>"+
+      "<p class='b1m'>الباقي ينفذوا التبديل، وبعدين "+pname(t)+" يفتح ويقول مين بدّل مع مين</p>"+
+      "<div class='b1row'><button class='b1go' id='ok'>قالها صح (+٢)</button><button class='b1stop' id='no'>غلط</button></div>");
+    el.querySelector('#ok').onclick=function(){ sc[t]+=2; i++; t=nt(t,n); if(sc.some(function(v){return v>=12}))return finish(el,sc,function(){G.seats.play(el,g)}); draw() };
+    el.querySelector('#no').onclick=function(){ i++; t=nt(t,n); draw() };
+  }
+  draw();
+}};
+
+/* ٢٩) رقم البداية */
+var G29=[
+ {ops:"اضرب في ٢ وزود ٦",res:26,ans:10},
+ {ops:"زود ٥ واضرب في ٣",res:45,ans:10},
+ {ops:"اطرح ٤ واضرب في ٢",res:20,ans:14},
+ {ops:"اضرب في ٤ واطرح ٨",res:32,ans:10},
+ {ops:"زود ٩ واقسم على ٢",res:12,ans:15}
+];
+G.startnum={n:"رقم البداية",e:"🔢",d:"متوسط",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0;
+  function draw(){
+    var q=G29[i%G29.length];
+    shell(el,bar(sc,0)+"<p class='b1t'>العمليات</p><p class='b1r'>"+U.esc(q.ops)+" · النتيجة "+ar(q.res)+"</p>"+
+      "<p class='b1m'>أول واحد يقول رقم البداية الصح ياخد ٣ نقط</p>"+
+      "<div class='b1grid'>"+sc.map(function(v,k){return "<button class='b1opt' data-k='"+k+"'>"+pname(k)+"</button>"}).join("")+"</div>"+
+      "<button class='b1go' id='none' style='margin-top:9px'>محدش عرف</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=3; nxt() } });
+    el.querySelector('#none').onclick=nxt;
+    function nxt(){ i++; if(i>=10)return finish(el,sc,function(){G.startnum.play(el,g)}); draw() }
+  }
+  draw();
+}};
+
+/* ٣٠) كروت الجملة */
+var G30=[
+ ["القطة","أكلت","السمكة","بسرعة","امبارح"],
+ ["بابا","راح","السوق","جاب","بطيخ"],
+ ["القطر","وصل","المحطة","بدري","النهاردة"],
+ ["ماما","عملت","كشري","حلو","قوي"],
+ ["الولد","لعب","كورة","في","الحديقة"]
+];
+G.sentence={n:"كروت الجملة",e:"🧩",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, t=0, cards=[], used=0;
+  function deal(){ cards=G30[round%G30.length].slice(); }
+  function draw(){
+    if(!cards.length)deal();
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يضيف كلمة</p>"+
+      "<p class='b1r'>الجملة: "+U.esc(cards.join(" "))+"</p>"+
+      "<div class='b1row'><button class='b1go' id='ok'>كمّل الجملة صح</button><button class='b1stop' id='no'>مش قادر (−١)</button></div>");
+    el.querySelector('#ok').onclick=function(){ used++; if(used>=cards.length){ round++; used=0; cards=[]; }
+      if(round>=5)return finish(el,sc,function(){G.sentence.play(el,g)});
+      t=nt(t,n); draw() };
+    el.querySelector('#no').onclick=function(){ sc[t]-=1; used++; if(used>=cards.length){ round++; used=0; cards=[] }
+      if(round>=5)return finish(el,sc,function(){G.sentence.play(el,g)});
+      t=nt(t,n); draw() };
+  }
+  draw();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

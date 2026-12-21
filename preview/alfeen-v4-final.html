@@ -1027,7 +1027,13 @@ function fit(){
 if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){requestAnimationFrame(fit)});
 requestAnimationFrame(function(){fit();requestAnimationFrame(fit)});
 function cardHTML(o){
-  return "<div class='dcard'><div class='dhead'><h1 class='dt'>"+o.t+"</h1><p class='dsub'>"+o.sub+"</p></div><div class='dsep'></div><div class='dbody'><div class='big'>"+o.big+"</div><h3>"+o.h3+"</h3><p>"+o.p+"</p><button class='b go2' id='"+o.id+"'>"+o.btn+"</button></div></div>";
+  function arN(x){return String(x).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+  var n=(window.__pc&&window.__pc.n)||0;
+  var chip=n?arN(n):"👥";
+  var rows="<div class='xrows'><div class='xrow'><span class='xl'>"+o.sub+"</span><b class='xv' style='--c:#3FC9AC'>"+chip+"</b></div></div>";
+  return NGU.xcard({icon:o.big,title:o.h3,sub:o.t,rows:rows,
+    pre:"<p class='xbody' style='margin-top:14px'>"+o.p+"</p>",
+    go:o.btn,goId:o.id});
 }
 function playDirect(g,mode,n){
   curG=g;LS("arc-last",{id:g.id});
@@ -1117,7 +1123,7 @@ function badgeHero(){
       "<div class='bcard2'>"+medal+"<div><b>"+(last?last[1]:"أول فوز")+"</b><span>"+(last?last[2]:"كسبت أول لعبة ليك")+"</span></div></div>"+
       "<div class='r2'><span class='lb'>شارات مفتوحة</span><span class='vv'>"+ar2(earned.length)+"</span></div>"+
       "<div class='r2'><span class='lb'>نقط الشارات</span><span class='vv a'>"+ar2(pts)+"</span></div>"+
-      "<div class='r2'><span class='lb'>الشارة الجاية: "+(nx?nx[1]:"خلصت كل الشارات")+"</span><span class='vv c'>"+ar2(have)+" / "+ar2(need)+"</span></div>"+
+      "<div class='r2'><span class='lb'>الشارة الجاية: "+(nx?ar2(nx[1]):"خلصت كل الشارات")+"</span><span class='vv c'>"+ar2(have)+" / "+ar2(need)+"</span></div>"+
       "<div class='prog'><i style='width:"+pct+"%'></i></div>"+
       "<button class='cta' type='button' onclick=\"(function(){var s=document.getElementById('sr');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})})()\">شوف الشارات</button>"+
       "<button class='again2' type='button' onclick=\"(function(){var b=document.querySelectorAll('#bar button')[1];if(b)b.click()})()\">العب تاني</button>"+

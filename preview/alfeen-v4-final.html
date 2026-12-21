@@ -10167,6 +10167,205 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
 }};
 })();
 
+/* جاكارو — بورد ٥٢ خانة، ٤ بيادق لكل لاعب، ديك ٢-١٠ + J/Q/K + A، خروج بالـ٦ أو الإيس، أكل، وترتيب فوز */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+var PATH=[
+ [6,1],[6,2],[6,3],[6,4],[6,5],
+ [5,6],[4,6],[3,6],[2,6],[1,6],
+ [0,6],[0,7],[0,8],
+ [1,8],[2,8],[3,8],[4,8],[5,8],
+ [6,9],[6,10],[6,11],[6,12],[6,13],
+ [6,14],[7,14],[8,14],
+ [8,13],[8,12],[8,11],[8,10],[8,9],
+ [9,8],[10,8],[11,8],[12,8],[13,8],
+ [14,8],[14,7],[14,6],
+ [13,6],[12,6],[11,6],[10,6],[9,6],
+ [8,5],[8,4],[8,3],[8,2],[8,1],
+ [8,0],[7,0],[6,0]
+];
+var START=[0,13,26,39];
+var SAFE=[0,8,13,21,26,34,39,47];
+var HOME_PATH=[
+ [[7,1],[7,2],[7,3],[7,4],[7,5]],
+ [[1,7],[2,7],[3,7],[4,7],[5,7]],
+ [[7,13],[7,12],[7,11],[7,10],[7,9]],
+ [[13,7],[12,7],[11,7],[10,7],[9,7]]
+];
+var COL=["var(--sc-r)","var(--sc-g)","var(--sc-b)","var(--sc-y)"];
+var PNAME=["إنت","الروبوت ١","الروبوت ٢","الروبوت ٣"];
+var RN={1:"إيس",2:"٢",3:"٣",4:"٤",5:"٥",6:"٦",7:"٧",8:"٨",9:"٩",10:"١٠",11:"ولد",12:"بنت",13:"ملك"};
+
+G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",play:function(el,g){
+  var NP=(window.__pc&&window.__pc.n)||4;
+  if([2,3,4].indexOf(NP)<0)NP=4;
+  var ORDER=(NP===2)?[0,2]:((NP===3)?[0,1,2]:[0,1,2,3]);
+  var tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
+  var idx=0, card=0, deck=[], over=false, draws=0, caps=[0,0,0,0], tries=0, order=[], gen=0;
+
+  function cellOf(p,pos){
+    if(pos<0)return null;
+    if(pos<=51)return PATH[(START[p]+pos)%52];
+    if(pos<=56)return HOME_PATH[p][pos-52];
+    return [7,7];
+  }
+  function ringOf(p,pos){ return (START[p]+pos)%52 }
+  function singlesAt(r,p){
+    var res=[];
+    for(var q=0;q<4;q++){ if(q===p)continue;
+      for(var i=0;i<4;i++){ var o=tokens[q][i]; if(o>=0&&o<=51&&ringOf(q,o)===r)res.push({p:q,i:i}) } }
+    return res;
+  }
+  function canExit(c){ return c===6||c===1 }
+  function canMove(p,i){
+    if(card<=0||over)return false;
+    var pos=tokens[p][i];
+    if(pos<0)return canExit(card);
+    if(pos>=56)return false;
+    return pos+card<=56;
+  }
+  function newDeck(){
+    deck=[];
+    var ranks=[2,3,4,5,6,7,8,9,10,11,12,13,1];
+    for(var s=0;s<4;s++)ranks.forEach(function(v){ deck.push(v) });
+    deck=U.shuf(deck);
+  }
+  function takeCard(){ if(!deck.length)newDeck(); draws++; return deck.pop() }
+  function render(msg){
+    var grid={};
+    function put(r,c,html){ grid[r+","+c]=html }
+    PATH.forEach(function(rc,i){
+      var safe=SAFE.indexOf(i)>=0;
+      put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;border:1px solid var(--line);background:"+(safe?"color-mix(in srgb,var(--acc,#F2B632) 22%,var(--card))":"var(--card)")+"'></div>");
+    });
+    HOME_PATH.forEach(function(col,pi){
+      if(ORDER.indexOf(pi)<0)return;
+      col.forEach(function(rc){
+        put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;background:"+COL[pi]+";opacity:.28'></div>");
+      });
+    });
+    ORDER.forEach(function(pi){
+      tokens[pi].forEach(function(pos,ti){
+        var rc;
+        if(pos<0){
+          var corner=[[0,0],[0,9],[9,9],[9,0]][pi];
+          rc=[corner[0]+1+Math.floor(ti/2)*2, corner[1]+1+(ti%2)*2];
+        } else rc=cellOf(pi,pos);
+        var base=grid[rc[0]+","+rc[1]]||"";
+        put(rc[0],rc[1],base+"<div style='position:absolute;inset:3px;border-radius:50%;background:"+COL[pi]+";border:2px solid var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25)'></div>");
+      });
+    });
+    var cells="";
+    for(var r=0;r<15;r++)for(var c=0;c<15;c++){
+      var inPath=PATH.some(function(rc){return rc[0]===r&&rc[1]===c});
+      var inHome=HOME_PATH.some(function(col,pi){return ORDER.indexOf(pi)>=0&&col.some(function(rc){return rc[0]===r&&rc[1]===c})});
+      var inYard=[[0,0],[0,9],[9,9],[9,0]].some(function(k){return r>=k[0]&&r<k[0]+6&&c>=k[1]&&c<k[1]+6});
+      var isCenter=(r>=6&&r<=8&&c>=6&&c<=8);
+      if(!inPath&&!inHome&&!inYard&&!isCenter){ cells+="<div></div>"; continue }
+      var bg="transparent";
+      if(isCenter)bg="color-mix(in srgb,var(--acc,#F2B632) 30%,var(--card))";
+      if(inYard){
+        var pi=[[0,0],[0,9],[9,9],[9,0]].findIndex(function(k){return r>=k[0]&&r<k[0]+6&&c>=k[1]&&c<k[1]+6});
+        bg=(ORDER.indexOf(pi)>=0)?"color-mix(in srgb,"+COL[pi]+" 16%,var(--card))":"var(--card)";
+      }
+      cells+="<div style='position:relative;aspect-ratio:1;background:"+bg+";border-radius:"+(inYard||isCenter?"12px":"4px")+"'>"+(grid[r+","+c]||"")+"</div>";
+    }
+    var hand=tokens[0].map(function(pos,i){
+      var can=canMove(0,i);
+      return "<button class='jt' data-i='"+i+"' style='background:none;border:0;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;color:"+(can?"var(--ink)":"var(--mute)")+"'>بيدق "+(i+1)+"</button>";
+    }).join("");
+    var opp=0; ORDER.forEach(function(p){ if(p!==0)opp+=caps[p] });
+    var mineHome=tokens[0].filter(function(t){return t===56}).length;
+    U.shell(el,
+      "<div class='ngbar'><span>أكلاتك <b>"+U.fmt(caps[0])+"</b></span><i>—</i><span>الخصوم <b>"+U.fmt(opp)+"</b></span><i>—</i><span>في البيت <b>"+U.fmt(mineHome)+"/"+U.fmt(4)+"</b></span></div>"+
+      "<div class='ngcard' style='padding:12px'><div class='s'>"+(msg||"")+"</div>"+
+      "<div class='t' style='display:grid;grid-template-columns:repeat(15,1fr);gap:2px;width:100%;max-width:340px;margin:0 auto'>"+cells+"</div>"+
+      "<div class='s'>الكارت: "+(card?RN[card]:"—")+(tries>0?" · محاولة "+U.fmt(tries)+" من ٣":"")+"</div></div>"+
+      "<div class='ngchips' style='justify-content:center'>"+hand+"</div>"+
+      "<div class='ngbtn'><button id='rl'>اسحب كارت</button></div>");
+    el.querySelectorAll('.jt').forEach(function(b){ var myGen=gen; b.onclick=function(){
+      if(myGen!==gen||ORDER[idx]!==0)return;
+      var i=+b.dataset.i;
+      if(!canMove(0,i))return;
+      gen++;
+      applyMove(0,i);
+    }});
+    var rl=el.querySelector('#rl'); if(rl)rl.onclick=draw;
+  }
+  function nextTurn(){
+    card=0; tries=0;
+    idx=(idx+1)%ORDER.length;
+    var t=ORDER[idx];
+    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t) botTurn(t) },560);
+  }
+  function draw(){
+    if(over||card>0||ORDER[idx]!==0)return;
+    tries++;
+    card=takeCard();
+    var any=tokens[0].some(function(_,i){return canMove(0,i)});
+    if(!any){
+      if(tries<3){ var c=card; card=0; render("الكارت "+RN[c]+" مش بينفع — محاولة "+U.fmt(tries)+" من ٣، اسحب تاني"); return }
+      card=0; render("تلات محاولات ومفيش حركة — الدور راح للتالي"); nextTurn(); return;
+    }
+    render("كارتك "+RN[card]+" — اختار بيدق");
+  }
+  function applyMove(p,i){
+    var pos=tokens[p][i];
+    var target=(pos<0)?(card-1):(pos+card);
+    if(target>56)target=56;
+    tokens[p][i]=target;
+    var got=0;
+    if(target<=51){
+      var r=ringOf(p,target);
+      if(SAFE.indexOf(r)<0){
+        singlesAt(r,p).forEach(function(o){ tokens[o.p][o.i]=-1; caps[p]++; got++ });
+      }
+    }
+    var allHome=tokens[p].every(function(t){return t===56});
+    if(allHome){ order.push(p); if(p===0||ORDER.filter(function(x){return order.indexOf(x)<0}).length<=1) return finish(); }
+    if(got&&p===0){ card=0; tries=0; render("أكلت! اسحب كارت تاني"); return }
+    if(got&&p!==0){ card=0; setTimeout(function(){ if(!over) botTurn(p) },480); return }
+    nextTurn();
+  }
+  function botTurn(p){
+    if(over||ORDER[idx]!==p)return;
+    tries++;
+    card=takeCard();
+    var opts=[];
+    tokens[p].forEach(function(_,i){ if(canMove(p,i))opts.push(i) });
+    if(!opts.length){
+      if(tries<3){ card=0; setTimeout(function(){ if(!over&&ORDER[idx]===p) botTurn(p) },260); return }
+      nextTurn(); return;
+    }
+    var pick=opts[0], best=-1;
+    opts.forEach(function(i){
+      var pos=tokens[p][i], sc=0;
+      if(pos<0)sc=3; else {
+        var t=pos+card;
+        if(t<=51){
+          var r=ringOf(p,t);
+          if(SAFE.indexOf(r)<0){ var s=singlesAt(r,p).length; if(s)sc+=6*s }
+          sc+=t/80;
+        } else sc+=5;
+      }
+      if(sc>best){best=sc;pick=i}
+    });
+    applyMove(p,pick);
+  }
+  function finish(){
+    over=true;
+    var mine=tokens[0].filter(function(t){return t===56}).length;
+    var win=(order[0]===0);
+    U.result(el,{big:win?"🏆":"😅",title:win?"كسبت الجاكارو":"اللعبة خلصت",
+      sub:win?"كل بيادقك وصلت البيت":"بيادقك اللي وصلت: "+U.fmt(mine)+" من ٤",
+      score:[{l:"بيادق في البيت",v:U.fmt(mine)},{l:"أكلاتك",v:U.fmt(caps[0])},{l:"كروت مسحوبة",v:U.fmt(draws)}],
+      again:function(){G.jacaro.play(el,g)}});
+  }
+  newDeck();
+  render("اسحب كارت — الخروج من البيت بالـ٦ أو الإيس بس، وأول واحد يوصّل ٤ بيادق للبيت يكسب");
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

@@ -5964,10 +5964,9 @@ G.tarneeb={n:"طرنيب",e:"♠️",d:"صعب",p:"من ٤ لاعبين",play:fu
 }};
 })();
 
-/* ليدو — بورد ١٥×١٥ حقيقي، ٤ بيوت، ٤ قطع لكل لاعب، زهر، أكل، ومربعات آمنة */
+/* ليدو — بورد ١٥×١٥ حقيقي، ٢-٤ لاعبين، ٤ قطع، زهر، شرط الـ٦، الكتلة، الأكل، ومربعات آمنة */
 (function(){
 var U=window.NGU, G=window.NG=window.NG||{};
-/* مسار الـ٥٢ خانة بالترتيب (صف، عمود) على شبكة ١٥×١٥ */
 var PATH=[
  [6,1],[6,2],[6,3],[6,4],[6,5],
  [5,6],[4,6],[3,6],[2,6],[1,6],
@@ -5994,45 +5993,71 @@ var COL=["var(--sc-r)","var(--sc-g)","var(--sc-b)","var(--sc-y)"];
 var PNAME=["إنت","الروبوت ١","الروبوت ٢","الروبوت ٣"];
 
 G.ludo={n:"ليدو",e:"🎲",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",play:function(el,g){
-  var tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]; /* -1 في البيت، 0..56 */
-  var turn=0, dice=0, over=false, rolls=0, caps=[0,0,0,0], sixes=0;
+  var NP=(window.__pc&&window.__pc.n)||4;
+  if([2,3,4].indexOf(NP)<0)NP=4;
+  var ORDER=(NP===2)?[0,2]:((NP===3)?[0,1,2]:[0,1,2,3]);
+  var tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
+  var idx=0, dice=0, over=false, rolls=0, caps=[0,0,0,0], sixes=0, gen=0;
 
+  function teamName(p){ return (p===0)?"إنت":PNAME[p] }
   function cellOf(p,pos){
     if(pos<0)return null;
     if(pos<=51)return PATH[(START[p]+pos)%52];
     if(pos<=56)return HOME_PATH[p][pos-52];
     return [7,7];
   }
-  function occupied(p,pos){
-    var c=cellOf(p,pos); if(!c)return null;
-    for(var q=0;q<4;q++)for(var i=0;i<4;i++){
-      if(q===p)continue;
-      var o=tokens[q][i]; if(o<0||o>51)continue;
-      var oc=cellOf(q,o);
-      if(oc&&oc[0]===c[0]&&oc[1]===c[1])return {p:q,i:i,ring:o};
+  function ringOf(p,pos){ return (START[p]+pos)%52 }
+  /* كتلة = قطعتين أو أكتر لنفس اللاعب على نفس خانة المسار */
+  function blockOwner(r){
+    for(var q=0;q<4;q++){
+      var n=0;
+      for(var i=0;i<4;i++){ var o=tokens[q][i]; if(o>=0&&o<=51&&ringOf(q,o)===r)n++ }
+      if(n>=2)return q;
     }
-    return null;
+    return -1;
+  }
+  function oppBlockAt(p,r){ var o=blockOwner(r); return o>=0&&o!==p }
+  function singlesAt(r,p){
+    var res=[];
+    for(var q=0;q<4;q++){ if(q===p)continue;
+      for(var i=0;i<4;i++){ var o=tokens[q][i]; if(o>=0&&o<=51&&ringOf(q,o)===r)res.push({p:q,i:i}) } }
+    return res;
+  }
+  /* المسار من pos لحد pos+dice: ممنوع تعدّي كتلة خصم أو تنزل عليها */
+  function pathClear(p,pos){
+    var from=(pos<0)?0:pos, to=pos+dice;
+    for(var k=1;k<=dice;k++){
+      var q=from+k; if(q>to)break;
+      if(q>51)break;
+      if(oppBlockAt(p,ringOf(p,q)))return false;
+    }
+    return true;
+  }
+  function canMove(p,i){
+    if(dice<=0||over)return false;
+    var pos=tokens[p][i];
+    if(pos<0)return dice===6&&!oppBlockAt(p,ringOf(p,0));
+    if(pos>=56)return false;
+    if(pos+dice>56)return false;
+    return pathClear(p,pos);
   }
   function render(msg){
     var grid={};
-    function put(r,c,html,z){ grid[r+","+c]=html; }
-    /* خانات المسار */
-    PATH.forEach(function(rc,idx){
-      var safe=SAFE.indexOf(idx)>=0;
+    function put(r,c,html){ grid[r+","+c]=html }
+    PATH.forEach(function(rc,i){
+      var safe=SAFE.indexOf(i)>=0;
       put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;border:1px solid var(--line);background:"+(safe?"color-mix(in srgb,var(--acc,#F2B632) 22%,var(--card))":"var(--card)")+"'></div>");
     });
-    /* بيوت اللعب (أعمدة البيت) */
     HOME_PATH.forEach(function(col,pi){
+      if(ORDER.indexOf(pi)<0)return;
       col.forEach(function(rc){
         put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;background:"+COL[pi]+";opacity:.28'></div>");
       });
     });
-    /* القطع */
-    tokens.forEach(function(list,pi){
-      list.forEach(function(pos,ti){
+    ORDER.forEach(function(pi){
+      tokens[pi].forEach(function(pos,ti){
         var rc;
         if(pos<0){
-          /* البيت: مربع ٦×٦ في الأركان */
           var corner=[[0,0],[0,9],[9,9],[9,0]][pi];
           rc=[corner[0]+1+Math.floor(ti/2)*2, corner[1]+1+(ti%2)*2];
         } else rc=cellOf(pi,pos);
@@ -6043,7 +6068,7 @@ G.ludo={n:"ليدو",e:"🎲",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",pl
     var cells="";
     for(var r=0;r<15;r++)for(var c=0;c<15;c++){
       var inPath=PATH.some(function(rc){return rc[0]===r&&rc[1]===c});
-      var inHome=HOME_PATH.some(function(col){return col.some(function(rc){return rc[0]===r&&rc[1]===c})});
+      var inHome=HOME_PATH.some(function(col,pi){return ORDER.indexOf(pi)>=0&&col.some(function(rc){return rc[0]===r&&rc[1]===c})});
       var inYard=[[0,0],[0,9],[9,9],[9,0]].some(function(k){return r>=k[0]&&r<k[0]+6&&c>=k[1]&&c<k[1]+6});
       var isCenter=(r>=6&&r<=8&&c>=6&&c<=8);
       if(!inPath&&!inHome&&!inYard&&!isCenter){ cells+="<div></div>"; continue }
@@ -6051,7 +6076,7 @@ G.ludo={n:"ليدو",e:"🎲",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",pl
       if(isCenter)bg="color-mix(in srgb,var(--acc,#F2B632) 30%,var(--card))";
       if(inYard){
         var pi=[[0,0],[0,9],[9,9],[9,0]].findIndex(function(k){return r>=k[0]&&r<k[0]+6&&c>=k[1]&&c<k[1]+6});
-        bg="color-mix(in srgb,"+COL[pi]+" 16%,var(--card))";
+        bg=(ORDER.indexOf(pi)>=0)?"color-mix(in srgb,"+COL[pi]+" 16%,var(--card))":"var(--card)";
       }
       cells+="<div style='position:relative;aspect-ratio:1;background:"+bg+";border-radius:"+(inYard||isCenter?"12px":"4px")+"'>"+(grid[r+","+c]||"")+"</div>";
     }
@@ -6059,94 +6084,89 @@ G.ludo={n:"ليدو",e:"🎲",d:"متوسط",p:"من ٢ لـ ٤ لاعبين",pl
       var can=canMove(0,i);
       return "<button class='lt' data-i='"+i+"' style='background:none;border:0;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;color:"+(can?"var(--ink)":"var(--mute)")+"'>قطعة "+(i+1)+"</button>";
     }).join("");
+    var opp=0; ORDER.forEach(function(p){ if(p!==0)opp+=caps[p] });
     U.shell(el,
-      "<div class='ngbar'><span>أكلاتك <b>"+U.fmt(caps[0])+"</b></span><i>—</i><span>الروبوت <b>"+U.fmt(caps[1])+"</b></span></div>"+
+      "<div class='ngbar'><span>أكلاتك <b>"+U.fmt(caps[0])+"</b></span><i>—</i><span>الخصوم <b>"+U.fmt(opp)+"</b></span></div>"+
       "<div class='ngcard' style='padding:12px'><div class='s'>"+(msg||"")+"</div>"+
       "<div class='t' style='display:grid;grid-template-columns:repeat(15,1fr);gap:2px;width:100%;max-width:340px;margin:0 auto'>"+cells+"</div>"+
       "<div class='s'>الزهر: "+(dice?U.fmt(dice):"—")+"</div></div>"+
       "<div class='ngchips' style='justify-content:center'>"+hand+"</div>"+
       "<div class='ngbtn'><button id='rl'>ارمي الزهر</button></div>");
-    el.querySelectorAll('.lt').forEach(function(b){b.onclick=function(){ moveToken(0,+b.dataset.i) }});
+    el.querySelectorAll('.lt').forEach(function(b){b.onclick=function(){ if(ORDER[idx]!==0)return; moveToken(0,+b.dataset.i) }});
     var rl=el.querySelector('#rl'); if(rl)rl.onclick=roll;
   }
-  function canMove(p,i){
-    if(dice<=0)return false;
-    var pos=tokens[p][i];
-    if(pos<0)return dice===6;
-    if(pos>=56)return false;
-    return pos+dice<=56;
+  function nextTurn(){
+    idx=(idx+1)%ORDER.length;
+    var t=ORDER[idx];
+    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t) botTurn(t) },620);
   }
   function roll(){
     if(over||dice>0)return;
+    if(ORDER[idx]!==0)return;
+    rolls++;
     dice=1+Math.floor(Math.random()*6);
     if(dice===6)sixes++; else sixes=0;
-    if(sixes>=3){ dice=0; sixes=0; turn=(turn+1)%4; render("تلات ستات ورا بعض — الدور اتساب"); if(turn!==0)setTimeout(function(){ if(turn!==0) botPick(turn) },800); return }
-    if(turn===0){
-      var any=tokens[0].some(function(_,i){return canMove(0,i)});
-      render(any?"دورك — اختار قطعة":"مفيش قطعة تتحرك، ارمي تاني بعد الدور");
-      if(!any){ dice=0; turn=1; setTimeout(function(){ if(turn!==0) botPick(turn) },800) }
-    } else { render(PNAME[turn]+" رمى "+U.fmt(dice)); setTimeout(function(){botPick(turn)},500) }
+    if(sixes>=3){ dice=0; sixes=0; render("تلات ستات ورا بعض — الدور اتساب"); nextTurn(); return }
+    var any=tokens[0].some(function(_,i){return canMove(0,i)});
+    if(!any){ dice=0; render("مفيش حركة ممكنة بالـ"+U.fmt(6)+"… الدور راح للتالي"); nextTurn(); return }
+    render("دورك — اختار قطعة");
   }
-  function moveToken(p,i){
-    if(!canMove(p,i))return;
+  function applyMove(p,i){
     var pos=tokens[p][i];
-    if(pos<0){ tokens[p][i]=0 }
-    else tokens[p][i]=pos+dice;
-    var newPos=tokens[p][i];
-    /* أكل */
-    if(newPos<=51){
-      var cell=cellOf(p,newPos);
-      var ringIdx=(START[p]+newPos)%52;
-      var isSafe=SAFE.indexOf(ringIdx)>=0;
-      if(!isSafe){
-        for(var q=0;q<4;q++){
-          if(q===p)continue;
-          for(var k=0;k<4;k++){
-            var o=tokens[q][k];
-            if(o<0||o>51)continue;
-            var oc=cellOf(q,o);
-            if(oc&&oc[0]===cell[0]&&oc[1]===cell[1]){
-              tokens[q][k]=-1; caps[p]++;
-            }
-          }
-        }
+    var from=(pos<0)?0:pos;
+    var target=(pos<0)?0:pos+dice;
+    tokens[p][i]=target;
+    var got=0;
+    if(target<=51){
+      var r=ringOf(p,target);
+      if(SAFE.indexOf(r)<0){
+        singlesAt(r,p).forEach(function(o){ tokens[o.p][o.i]=-1; caps[p]++; got++ });
       }
     }
-    if(tokens[p].every(function(t){return t===56})){ return finish(p) }
-    if(dice===6){ dice=0; render("ستة — العب تاني"); if(p!==0)setTimeout(function(){botPick(p)},600); return }
+    var allHome=tokens[p].every(function(t){return t===56});
+    if(allHome){ return finish(p) }
+    var extra=(dice===6||got>0);
     dice=0;
-    turn=(p+1)%4;
-    render(PNAME[p]+" لعب");
-    if(turn!==0)setTimeout(function(){ if(turn!==0) botPick(turn) },700);
+    if(extra){
+      if(p!==0){ render(PNAME[p]+(got?" أكل! بيلعب تاني":" — ستة، بيلعب تاني")); setTimeout(function(){ if(!over) botTurn(p) },520); return }
+      render(got?"أكلت! العب تاني":"ستة — العب تاني");
+      return;
+    }
+    if(p!==0)render(PNAME[p]+" لعب");
+    nextTurn();
   }
-  function botPick(p){
+  function moveToken(p,i){ if(canMove(p,i)) applyMove(p,i) }
+  function botTurn(p){
+    if(over||ORDER[idx]!==p)return;
+    dice=0;
+    rolls++;
+    dice=1+Math.floor(Math.random()*6);
+    if(dice===6)sixes++; else sixes=0;
+    if(sixes>=3){ dice=0; sixes=0; render(PNAME[p]+" رمى تلات ستات — الدور اتساب"); nextTurn(); return }
     var opts=[];
-    tokens[p].forEach(function(pos,i){ if(canMove(p,i))opts.push(i) });
-    if(!opts.length){ dice=0; turn=(p+1)%4; render(PNAME[p]+" مش قادر يتحرك"); if(turn!==0)setTimeout(function(){ if(turn!==0) botPick(turn) },600); return }
-    /* يفضّل الأكل، وبعده الخروج من البيت، وبعده أبعد قطعة */
-    var pick=opts[0], bestScore=-1;
+    tokens[p].forEach(function(_,i){ if(canMove(p,i))opts.push(i) });
+    if(!opts.length){ dice=0; render(PNAME[p]+" مش قادر يتحرك"); nextTurn(); return }
+    var pick=opts[0], best=-1;
     opts.forEach(function(i){
       var pos=tokens[p][i], sc=0;
-      if(pos<0)sc=1; else {
-        var target=pos+dice;
-        if(target<=51){
-          var c=cellOf(p,target);
-          for(var q=0;q<4;q++){ if(q===p)continue;
-            for(var k=0;k<4;k++){ var o=tokens[q][k]; if(o<0||o>51)continue; var oc=cellOf(q,o);
-              if(oc&&oc[0]===c[0]&&oc[1]===c[1])sc+=5 } }
-        }
-        sc+=target/60;
+      if(pos<0)sc=3; else {
+        var t=pos+dice;
+        if(t<=51){
+          var r=ringOf(p,t);
+          if(SAFE.indexOf(r)<0){ var s=singlesAt(r,p).length; if(s)sc+=6*s }
+          sc+=t/80;
+        } else sc+=5;
       }
-      if(sc>bestScore){bestScore=sc;pick=i}
+      if(sc>best){best=sc;pick=i}
     });
-    moveToken(p,pick);
+    applyMove(p,pick);
   }
   function finish(p){
     over=true;
     var mine=tokens[0].filter(function(t){return t===56}).length;
     U.result(el,{big:p===0?"🏆":"😅",title:p===0?"كسبت الليدو":PNAME[p]+" كسب",
-      sub:p===0?"كل قطعك وصلت البيت":"قطعتك وصلت "+U.fmt(mine)+" من ٤",
-      score:[{l:"قطعك في البيت",v:U.fmt(mine)},{l:"أكلاتك",v:U.fmt(caps[0])},{l:"أكلات الروبوت",v:U.fmt(caps[1])},{l:"رميات",v:U.fmt(rolls)}],
+      sub:p===0?"كل قطعك وصلت البيت":"قطعك وصلت "+U.fmt(mine)+" من ٤",
+      score:[{l:"قطعك في البيت",v:U.fmt(mine)},{l:"أكلاتك",v:U.fmt(caps[0])},{l:"رميات",v:U.fmt(rolls)}],
       again:function(){G.ludo.play(el,g)}});
   }
   render("ارمي الزهر — لازم ٦ عشان تنزّل قطعة من البيت");
@@ -9402,16 +9422,70 @@ function bestProject(hand,mode){
 function hasBaloot(hand,trump){ var k=false,q=false; hand.forEach(function(c){ if(c.s===trump&&c.r===6)k=true; if(c.s===trump&&c.r===5)q=true }); return k&&q }
 
 G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:function(el,g){
-  var match=[0,0], mode="hokum", trump=0, hands=[[],[],[],[]], table=[], turn=0, buyer=0, tricks=0, bunt=[0,0], lastTrickTeam=0, over=false, gen=0, settledHand=false;
+  var match=[0,0], mode="hokum", trump=0, hands=[[],[],[],[]], table=[], turn=0, buyer=0, tricks=0, bunt=[0,0], lastTrickTeam=0, over=false, gen=0, settledHand=false, handNo=0, bidTurn=0, passes=0, decl=-1;
   function teamOf(p){ return p%2 }
   function deal(){
     var d=U.shuf(mkDeck());
     for(var i=0;i<4;i++)hands[i]=d.slice(i*8,i*8+8);
     table=[]; turn=buyer; tricks=0; bunt=[0,0]; settledHand=false; gen++;
+    decl=-1;
+    if(mode==="hokum"){
+      var oppTeam=1-(buyer%2);
+      var cnt=0, hasAce=false;
+      [0,1,2,3].forEach(function(pl){
+        if(pl%2!==oppTeam)return;
+        hands[pl].forEach(function(c){ if(c.s===trump){ cnt++; if(c.r===7)hasAce=true } });
+      });
+      if(cnt>=4&&hasAce)decl=oppTeam;
+    }
+  }
+  function strengthOf(hand,suit){
+    var sc=0;
+    hand.forEach(function(c){ if(c.s!==suit)return; sc+=1; if(c.r===7)sc+=4; else if(c.r===6)sc+=3; else if(c.r===5)sc+=2; else if(c.r===4)sc+=1; else if(c.r===3)sc+=1 });
+    return sc;
+  }
+  function bestSuit(hand){
+    var bi=0,bv=-1;
+    for(var s=0;s<4;s++){ var v=strengthOf(hand,s); if(v>bv){bv=v;bi=s} }
+    return {suit:bi,val:bv};
   }
   function bidding(){
+    if(over)return;
+    bidTurn=handNo%4; passes=0; decl=-1; diceGuard=0;
+    bidStep();
+  }
+  var diceGuard=0;
+  function bidStep(){
+    if(passes>=4){
+      /* الكل عدّى — أول واحد لازم يشتري */
+      var st=handNo%4;
+      if(st===0){ return askUser("الكل عدّى — لازم تشتري") }
+      var bst=bestSuit(previewHand(st));
+      mode="hokum"; trump=bst.suit; buyer=st; deal(); return play();
+    }
+    if(bidTurn===0){
+      shell(el,"<div class='b1t'>المزايدة</div><p class='b1m'>دورك — تشتري اليد ولا تعدّي؟</p>"+
+        "<div class='b1grid'><button class='b1opt' id='buy'>أشتري</button><button class='b1opt' id='pass'>أعدّي</button></div>");
+      el.querySelector('#buy').onclick=function(){ askUser("اختار الحكم") };
+      el.querySelector('#pass').onclick=function(){ passes++; bidTurn=(bidTurn+1)%4; bidStep() };
+      return;
+    }
+    shell(el,"<div class='b1t'>المزايدة</div><p class='b1m'>"+["إنت","زميلك","خصم","خصم"][bidTurn]+" بيفكر…</p>");
+    var myBid=bidTurn;
+    setTimeout(function(){
+      if(over||bidTurn!==myBid)return;
+      var h=previewHand(myBid), bst=bestSuit(h);
+      if(bst.val>=7){ mode="hokum"; trump=bst.suit; buyer=myBid; deal(); return play() }
+      passes++; bidTurn=(bidTurn+1)%4; bidStep();
+    },700);
+  }
+  function previewHand(p){
+    var d=U.shuf(mkDeck());
+    return d.slice(p*8,p*8+8);
+  }
+  function askUser(note){
     var suits=SUITS.map(function(s,i){return "<button class='b1opt' data-h='"+i+"'>حكم "+s[2]+"</button>"}).join("");
-    shell(el,"<div class='b1t'>المزايدة</div><p class='b1m'>إنت المشتري أو بس</p>"+
+    shell(el,"<div class='b1t'>المزايدة</div><p class='b1m'>"+note+"</p>"+
       "<div class='b1grid'>"+suits+"</div><button class='b1go' id='san' style='margin-top:9px'>صن (بدون حكم)</button>");
     el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ mode="hokum"; trump=+b.dataset.h; buyer=0; deal(); play(); } });
     el.querySelector('#san').onclick=function(){ mode="san"; trump=-1; buyer=0; deal(); play() };
@@ -9429,7 +9503,8 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     var html="<div class='bltop'><span>إنت وزميلك: <b>"+ar(match[0])+"</b></span><span>الخصوم: <b>"+ar(match[1])+"</b></span></div>"+
       "<div class='blmeta'>"+(mode==="hokum"?("حكم "+SUITS[trump][2]):"صن")+" · أكلة "+ar(tricks+1)+" من ٨</div>"+
       "<div class='bltable'>"+table.map(function(t){return "<div>"+fmtCard(t.c)+"<small>"+["إنت","زميلك","خصم","خصم"][t.p]+"</small></div>"}).join("")+"</div>"+
-      "<p class='b1m'>بُنط: إنتوا "+ar(bunt[0])+" · الخصوم "+ar(bunt[1])+"</p>";
+      "<p class='b1m'>بُنط: إنتوا <b>"+ar(bunt[0])+"</b> — الخصوم <b>"+ar(bunt[1])+"</b></p>"+
+      (decl>=0?"<p class='b1m'>"+((decl===0)?"إنتوا":"الخصوم")+" طالبين كبووت — أكلة واحدة تسقّطه</p>":"");
     if(isUserTurn){
       html+=handHTML();
       var c=shell(el,html);
@@ -9501,7 +9576,13 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     var cap=(mode==="hokum")?16:26;
     var buyerBunt=(buyer%2===0)?aB:bB, oppBunt=(buyer%2===0)?bB:aB;
     var gained=[0,0];
-    if(aB===0||bB===0){
+    var kabMsg="";
+    if(decl>=0){
+      var dTeam=decl, oTeam=1-decl;
+      var oBunt=(oTeam===0)?aB:bB;
+      if(oBunt===0){ gained[dTeam]=(mode==="hokum")?44:25; kabMsg="كبووت "+((decl===0)?"إنتوا":"الخصوم")+" نجح" }
+      else { gained[oTeam]=conv(oBunt,mode); gained[dTeam]=0; kabMsg="كبووت "+((decl===0)?"إنتوا":"الخصوم")+" سقط" }
+    }else if(aB===0||bB===0){
       /* كبووت: فريق أخد كل الأكلات — التاني صفر */
       var kab=(mode==="hokum")?44:25;
       if(aB>bB) gained[0]=kab; else gained[1]=kab;
@@ -9513,14 +9594,15 @@ G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:fun
     match[0]+=gained[0]; match[1]+=gained[1];
     var done=(match[0]>=152||match[1]>=152);
     shell(el,"<div class='b1t'>حساب اليد</div>"+
-      "<p class='b1m'>بُنط الورق: إنتوا "+ar(raw[0])+" · الخصوم "+ar(raw[1])+" (من "+ar(total)+")</p>"+
-      (add[0]||add[1]?"<p class='b1m'>مشاريع: إنتوا "+ar(add[0])+" · الخصوم "+ar(add[1])+"</p>":"")+
-      "<p class='b1r'>نقط اليد: إنتوا "+ar(gained[0])+" · الخصوم "+ar(gained[1])+"</p>"+
+      (kabMsg?"<p class='b1m'>"+kabMsg+"</p>":"")+
+      "<p class='b1m'>بُنط الورق: إنتوا <b>"+ar(raw[0])+"</b> — الخصوم <b>"+ar(raw[1])+"</b> (من "+ar(total)+")</p>"+
+      (add[0]||add[1]?"<p class='b1m'>مشاريع: إنتوا <b>"+ar(add[0])+"</b> — الخصوم <b>"+ar(add[1])+"</b></p>":"")+
+      "<p class='b1r'>نقط اليد: إنتوا <b>"+ar(gained[0])+"</b> — الخصوم <b>"+ar(gained[1])+"</b></p>"+
       "<p class='b1m'>الصكة: "+ar(match[0])+" — "+ar(match[1])+"</p>"+
       "<button class='b1go' id='nx'>"+(done?"شوف النتيجة":"اليد الجاية")+"</button>");
     el.querySelector('#nx').onclick=function(){
       if(done)return finish(el,match,function(){G.baloot.play(el,g)},match[0]>match[1]?"إنت وزميلك كسبتوا الصكة":"الخصوم كسبوا الصكة");
-      buyer=(buyer+1)%4; bidding();
+      handNo++; bidding();
     };
   }
   bidding();

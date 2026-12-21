@@ -602,7 +602,7 @@ html:not(.boot) #hd,html:not(.boot) main,html:not(.boot) #bar{visibility:hidden}
 #sp.out .phone{opacity:0;transition:opacity .3s ease}
 @keyframes spIn{from{opacity:0}to{opacity:1}}
 #sp .phone{position:relative;width:100%;max-width:390px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px 44px;text-align:center}
-#sp .glow{position:absolute;width:min(340px,86vw);height:min(340px,86vw);border-radius:50%;top:calc(50% - 34dvh);background:radial-gradient(circle,rgba(242,182,50,.20),rgba(126,224,195,.10) 55%,transparent 72%);animation:spBreathe 4.5s ease-in-out infinite;pointer-events:none}
+#sp .glow{display:none}
 #sp .logoWrap{position:relative;width:clamp(126px,20.4dvh,172px);height:clamp(126px,20.4dvh,172px);flex:none;display:grid;place-items:center;animation:spRise .7s cubic-bezier(.2,.9,.25,1.2) both}
 #sp .logoFloat{position:absolute;inset:0;display:grid;place-items:center;animation:spFloat 4.5s ease-in-out infinite}
 #sp .ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#F2B632;border-left-color:#7EE0C3;animation:spSpin 5.5s linear infinite}
@@ -1532,7 +1532,6 @@ function showSplash(cb){
   const logo=$("#hd .av").src;
   const el=document.createElement("div");el.id="sp";el.setAttribute("role","status");el.setAttribute("aria-label","ألفين و٥٠٠");
   el.innerHTML="<div class='phone'>"+
-    "<div class='glow'></div>"+
     "<div class='logoWrap'><div class='logoFloat'>"+
       "<div class='ring'></div><div class='ring2'></div>"+
       "<div class='logo'><img alt='' src='"+logo+"'></div>"+

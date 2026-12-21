@@ -1,0 +1,40 @@
+name: Build Alfeen APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'preview/alfeen-v4-final.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Signing key from secrets
+        if: ${{ secrets.ALFEEN_KEYSTORE_B64 != '' }}
+        run: |
+          mkdir -p android/keystore
+          echo "${{ secrets.ALFEEN_KEYSTORE_B64 }}" | base64 -d > android/keystore/alfeen-release.keystore
+      - name: Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Build
+        env:
+          ALFEEN_KS: keystore/alfeen-release.keystore
+          ALFEEN_KS_PASS: ${{ secrets.ALFEEN_KEYSTORE_PASSWORD }}
+          ALFEEN_KS_ALIAS: ${{ secrets.ALFEEN_KEY_ALIAS }}
+        run: |
+          cd android
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          sed -i "s|SDK=.*|SDK=\"$ANDROID_HOME\"|" build.sh || true
+          ./build.sh ../preview/alfeen-v4-final.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alfeen-apk
+          path: android/Alfeen-*.apk

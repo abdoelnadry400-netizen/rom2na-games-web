@@ -30,8 +30,9 @@ The first run downloads the Android command line tools + platform 34 + build-too
 outside the project and pass it to the build through environment variables:
 
 ```bash
-ALFEEN_KS=/path/to/alfeen-release.keystore \
-ALFEEN_KS_PASS="$(cat /path/to/ks-pass.txt)" ALFEEN_KS_ALIAS=alfeen \
+export ALFEEN_KS=/path/to/alfeen-release.keystore
+export ALFEEN_KS_ALIAS=alfeen
+read -rs ALFEEN_KS_PASS && export ALFEEN_KS_PASS   # يتكتب في الترمنال، مش في أي ملف
 ./build.sh ../../preview/alfeen-v4-final.html
 ```
 

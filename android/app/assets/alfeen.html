@@ -7787,6 +7787,264 @@ G.suitcase={n:"شنطة الرحلة",e:"🧳",d:"سهل",p:"من ٣ لـ ١٢ �
 }};
 })();
 
+/* ===== الدفعة ٥ من الـ١٠٠ (ألعاب ٤١–٥٠) — محتوى من ملف ميوز ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+function pcN(){var n=(window.__pc&&window.__pc.n)||2;return Math.max(2,Math.min(12,n))}
+function pname(i){return "لاعب "+ar(i+1)}
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c'>"+inner+"</div>");return el.firstChild}
+function bar(sc,t){return "<div class='b1bar'><span>"+pname(t)+"</span><span class='b1sc'>"+sc.map(function(v,i){return "<i"+(i===t?" class='on'":"")+">"+ar(v)+"</i>"}).join("")+"</span></div>"}
+function finish(el,sc,again){
+  var best=0;sc.forEach(function(v,i){if(v>sc[best])best=i});
+  U.result(el,{title:pname(best)+" كسب",sub:"أعلى مجموع نقط",score:sc.map(function(v,i){return{l:pname(i),v:v}}),again:again});
+}
+function nt(t,n){return (t+1)%n}
+function mk(n){var a=[];for(var i=0;i<n;i++)a.push(0);return a}
+function v5(el,who,cb){
+  shell(el,"<p class='b1t'>صوّتوا من ١ لـ ٥</p><p class='b1m'>"+pname(who)+"</p><div class='b1grid'>"+
+    [1,2,3,4,5].map(function(k){return "<button class='b1opt' data-v='"+k+"'>"+ar(k)+"</button>"}).join("")+"</div>");
+  el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ cb(+b.dataset.v) } });
+}
+
+/* ٤١) معلق اللمة */
+var G41=["هدف في آخر دقيقة","تصدي حارس مستحيل","ضربة جزاء حاسمة","انفراد بالحارس","كرة في العارضة"];
+G.commentary={n:"معلق اللمة",e:"🎙️",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), t=0, i=0, left=30, iv=null;
+  function draw(){
+    left=30;
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b></p><p class='b1r'>"+U.esc(G41[i%G41.length])+"</p>"+
+      "<p class='b1m'>علّق بحماس ٣٠ ثانية</p><button class='b1go' id='done'>خلصت</button>");
+    el.querySelector('#done').onclick=function(){ clearInterval(iv); iv=null; v5(el,t,function(v){ sc[t]+=v; i++; t=nt(t,n); if(i>=5*n)return finish(el,sc,function(){G.commentary.play(el,g)}); draw() }) };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var d=el.querySelector('#done'); if(d)d.click()} },1000);
+  }
+  draw();
+}};
+
+/* ٤٢) ملخص ثلاث كلمات */
+var G42=["فيلم عن سفينة بتغرق وحب","فيلم عن أسد صغير بيكبر","فيلم عن ساحر صغير ومدرسة سحر","فيلم عن لص بيحب الأميرة","فيلم عن روبوت بينضف الأرض"];
+G.threewords={n:"ملخص ثلاث كلمات",e:"🎬",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), t=0, i=0, step=0;
+  function draw(){
+    if(step===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يلخص</p><p class='b1r' id='w' style='filter:blur(8px)'>"+U.esc(G42[i%G42.length])+"</p>"+
+        "<button class='b1go' id='go'>شفتها · ابدأ</button>");
+      el.querySelector('#go').onclick=function(){ el.querySelector('#w').style.filter='none'; step=1; setTimeout(function(){ draw() },1400) };
+      return;
+    }
+    shell(el,bar(sc,t)+"<p class='b1t'>٣ كلمات بس</p>"+
+      "<div class='b1grid'>"+sc.map(function(x,k){return k===t?"":"<button class='b1opt' data-k='"+k+"'>"+pname(k)+" عرف</button>"}).join("")+"</div>"+
+      "<button class='b1stop' id='no' style='margin-top:9px;width:100%;height:46px;border-radius:14px'>محدش عرف</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=2; sc[t]+=1; nxt() } });
+    el.querySelector('#no').onclick=nxt;
+    function nxt(){ step=0; i++; t=nt(t,n); if(sc.some(function(v){return v>=12}))return finish(el,sc,function(){G.threewords.play(el,g)}); draw() }
+  }
+  draw();
+}};
+
+/* ٤٣) سجينين واختيار */
+var G43=["تقسيم كنز","مشروع مشترك","سر بين اتنين","منافسة على وظيفة","اتفاق سلام"];
+G.prisoner={n:"سجينين واختيار",e:"🤝",d:"صعب",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, a=0, b=1, picks=[];
+  function draw(){
+    var s=G43[round%G43.length];
+    if(picks.length<2){
+      var who=picks.length===0?a:b;
+      shell(el,bar(sc,who)+"<p class='b1t'>"+pname(who)+" يختار في السر</p><p class='b1r'>"+U.esc(s)+"</p>"+
+        "<div class='b1row'><button class='b1go' id='c'>أتعاون</button><button class='b1stop' id='d'>أخون</button></div>");
+      el.querySelector('#c').onclick=function(){ picks.push(1); draw() };
+      el.querySelector('#d').onclick=function(){ picks.push(0); draw() };
+      return;
+    }
+    var both=picks[0]&&picks[1];
+    if(both){ sc[a]+=3; sc[b]+=3 }
+    else if(picks[0]&&!picks[1]){ sc[b]+=5 }
+    else if(!picks[0]&&picks[1]){ sc[a]+=5 }
+    else { sc[a]+=1; sc[b]+=1 }
+    shell(el,"<p class='b1t'>النتيجة</p><p class='b1r'>"+pname(a)+": "+(picks[0]?"تعاون":"خان")+" · "+pname(b)+": "+(picks[1]?"تعاون":"خان")+"</p>"+
+      "<button class='b1go' id='nx'>كمّل</button>");
+    el.querySelector('#nx').onclick=function(){
+      picks=[]; round++; a=(a+1)%n; b=(b+1)%n; if(a===b)b=(b+1)%n;
+      if(round>=10)return finish(el,sc,function(){G.prisoner.play(el,g)});
+      draw();
+    };
+  }
+  draw();
+}};
+
+/* ٤٤) لون الكارت الجاي */
+G.colorbet={n:"لون الكارت الجاي",e:"🃏",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), bal=mk(n), i=0, t=0, bets=[], card=null;
+  for(var k=0;k<n;k++)bal[k]=50;
+  function draw(){
+    if(bets.length<n){
+      shell(el,bar(bal,t)+"<p class='b1t'>"+pname(t)+" يراهن</p>"+
+        "<p class='b1m'>رصيده: "+ar(bal[t])+"</p>"+
+        "<div class='b1row'><button class='b1go' id='r'>أحمر</button><button class='b1stop' id='b'>أسود</button></div>"+
+        "<input class='b1in' id='amt' type='number' inputmode='numeric' placeholder='مبلغ الرهان'>");
+      function go(col){ var amt=Math.min(bal[t],Math.max(0,+el.querySelector('#amt').value||0)); bets.push({c:col,a:amt}); t=nt(t,n); draw() }
+      el.querySelector('#r').onclick=function(){ go(1) };
+      el.querySelector('#b').onclick=function(){ go(0) };
+      return;
+    }
+    var red=Math.random()<0.5;
+    bets.forEach(function(b,k){ if((b.c===1)===red)bal[k]+=b.a; else bal[k]-=b.a });
+    shell(el,"<p class='b1t'>الكارت "+(red?"أحمر":"أسود")+"</p>"+
+      "<p class='b1r'>"+bets.map(function(b,k){return pname(k)+": "+ar(b.a)}).join(" · ")+"</p>"+
+      "<button class='b1go' id='nx'>كمّل</button>");
+    el.querySelector('#nx').onclick=function(){ bets=[]; t=0; i++; if(i>=10)return finish(el,bal,function(){G.colorbet.play(el,g)}); draw() };
+  }
+  draw();
+}};
+
+/* ٤٥) تتابع الوصف */
+var G45=["مطار","مكتبة","فرن","ملعب","محطة"];
+G.relay={n:"تتابع الوصف",e:"🗣️",d:"متوسط",p:"من ٤ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=[0,0], team=0, i=0, left=120, iv=null, count=0;
+  function draw(){
+    left=120; count=0;
+    shell(el,bar(sc,0)+"<p class='b1t'>الفريق "+ar(team+1)+" · <b>"+ar(left)+"</b></p>"+
+      "<p class='b1r'>"+U.esc(G45[i%G45.length])+"</p>"+
+      "<p class='b1m'>وصّف من غير ما تقول الكلمة · الكلمات الصح: <b>"+ar(count)+"</b></p>"+
+      "<div class='b1row'><button class='b1go' id='hit'>اتخمنت (+١)</button><button class='b1stop' id='end'>خلص الوقت</button></div>");
+    el.querySelector('#hit').onclick=function(){ count++; draw2() };
+    function draw2(){ var b=el.querySelector('.b1m b:last-child'); if(b)b.textContent=ar(count) }
+    el.querySelector('#end').onclick=function(){
+      clearInterval(iv); iv=null; sc[team]+=count; team=1-team; i++;
+      if(i>=4)return finish(el,sc,function(){G.relay.play(el,g)});
+      draw();
+    };
+    clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var e=el.querySelector('#end'); if(e)e.click()} },1000);
+  }
+  draw();
+}};
+
+/* ٤٦) جسر الجملة */
+var G46=[["القطة","البحر"],["المدرسة","القمر"],["العربية","الحديقة"],["الكتاب","السفر"],["المطر","الفرح"]];
+G.bridge={n:"جسر الجملة",e:"🌉",d:"صعب",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), total=0, i=0, t=0, words=[], left=12;
+  function draw(){
+    var q=G46[i%G46.length];
+    shell(el,bar([total],0)+"<p class='b1t'>"+U.esc(q[0])+" ← "+U.esc(q[1])+"</p>"+
+      "<p class='b1m'>كلمات مستخدمة: "+ar(words.length)+" من ١٢</p>"+
+      "<div class='b1row'><button class='b1go' id='add'>ضاف كلمة صح</button><button class='b1stop' id='fail'>كسر الجملة</button></div>"+
+      "<p class='b1m'>نقط الفرقة: <b>"+ar(total)+"</b> / ٣٥</p>");
+    el.querySelector('#add').onclick=function(){
+      words.push(1); t=nt(t,n);
+      if(words.length>=12){ total+=10; words=[]; i++; }
+      if(i>=5||total>=35)return U.result(el,{title:total>=35?"الفرقة كسبت":"خلصت الجمل",sub:"جمعتوا "+ar(total)+" من ٣٥",score:[{l:"نقط الفرقة",v:total}],again:function(){G.bridge.play(el,g)}});
+      draw();
+    };
+    el.querySelector('#fail').onclick=function(){ words=[]; i++; if(i>=5)return U.result(el,{title:"خلصت الجمل",sub:"جمعتوا "+ar(total)+" من ٣٥",score:[{l:"نقط الفرقة",v:total}],again:function(){G.bridge.play(el,g)}}); draw() };
+  }
+  draw();
+}};
+
+/* ٤٧) بائع المبالغة */
+var G47=[
+ {p:"كوباية",lie:"ما بتتكسرش"},
+ {p:"مظلة",lie:"بتطير"},
+ {p:"كرسي",lie:"بيدلك"},
+ {p:"ساعة",lie:"بترجع بالزمن"},
+ {p:"شنطة",lie:"بتكبر من جوه"}
+];
+G.pitch={n:"بائع المبالغة",e:"📢",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0, step=0, v=0, votes=[];
+  function draw(){
+    var q=G47[i%G47.length];
+    if(step===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" البائع</p><p class='b1r'>"+U.esc(q.p)+"</p>"+
+        "<p class='b1m' id='lie'>كذبتك: "+U.esc(q.lie)+"</p><button class='b1go' id='go'>غطّيت · ابدأ العرض</button>");
+      el.querySelector('#go').onclick=function(){ el.querySelector('#lie').style.visibility='hidden'; step=1; v=0; votes=[]; draw() };
+      return;
+    }
+    if(step===1){
+      var opts=U.shuf(G47.map(function(x){return {t:x.lie,ok:x.lie===q.lie}}));
+      shell(el,bar(sc,v)+"<p class='b1t'>"+pname(v)+" يكشف الكذبة</p>"+
+        "<div class='b1grid'>"+opts.map(function(o){return "<button class='b1opt' data-ok='"+(o.ok?1:0)+"'>"+U.esc(o.t)+"</button>"}).join("")+"</div>");
+      el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ votes.push(b.dataset.ok==='1'?1:0); v++; if(v>=n)settle(); else draw() } });
+      return;
+    }
+    function settle(){
+      var caught=votes.filter(function(x){return x}).length;
+      if(caught===0)sc[t]+=3; else votes.forEach(function(x,k){ if(x)sc[k]+=2 });
+      shell(el,"<p class='b1t'>الكذبة كانت: "+U.esc(q.lie)+"</p><p class='b1m'>"+ar(caught)+" كشفوها</p><button class='b1go' id='nx'>كمّل</button>");
+      el.querySelector('#nx').onclick=function(){ step=0; i++; t=nt(t,n); if(i>=6)return finish(el,sc,function(){G.pitch.play(el,g)}); draw() };
+    }
+  }
+  draw();
+}};
+
+/* ٤٨) قاعدة التصنيف */
+var G48=["حاجات حمرا","كلمات بحرف الباء","حاجات بتتاكل","حاجات ليها عجل","كلمات من ٣ حروف"];
+G.rule={n:"قاعدة التصنيف",e:"🔍",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), i=0, t=0, step=0;
+  function draw(){
+    if(step===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يعرف القاعدة</p><p class='b1r' id='r' style='filter:blur(8px)'>"+U.esc(G48[i%G48.length])+"</p>"+
+        "<button class='b1go' id='go'>شفتها · ابدأ الأمثلة</button>");
+      el.querySelector('#go').onclick=function(){ el.querySelector('#r').style.filter='none'; step=1; setTimeout(function(){ draw() },1300) };
+      return;
+    }
+    shell(el,bar(sc,t)+"<p class='b1t'>أمثلة: ينفع / ما ينفعش</p>"+
+      "<div class='b1grid'>"+sc.map(function(x,k){return k===t?"":"<button class='b1opt' data-k='"+k+"'>"+pname(k)+" عرف القاعدة</button>"}).join("")+"</div>"+
+      "<button class='b1stop' id='no' style='margin-top:9px;width:100%;height:46px;border-radius:14px'>محدش عرف</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ sc[+b.dataset.k]+=2; sc[t]+=1; nxt() } });
+    el.querySelector('#no').onclick=nxt;
+    function nxt(){ step=0; i++; t=nt(t,n); if(i>=6)return finish(el,sc,function(){G.rule.play(el,g)}); draw() }
+  }
+  draw();
+}};
+
+/* ٤٩) حدوتة بالتناوب */
+var G49=["صحي الولد لقى الباب مفتوح","القطة جريت ورا فراشة زرقا","القطر وقف في نص الصحرا","الرسالة وصلت من غير اسم","المفتاح الدهبي وقع في البير"];
+G.turnstory={n:"حدوتة بالتناوب",e:"📖",d:"سهل",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), round=0, alive=[], t=0, lines=[];
+  function init(){ alive=[]; for(var k=0;k<n;k++)alive.push(1); lines=[]; t=0 }
+  if(!alive.length)init();
+  function draw(){
+    shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يضيف جملة</p><p class='b1r'>"+U.esc(G49[round%G49.length])+"</p>"+
+      "<p class='b1m'>جمل: "+ar(lines.length)+"</p>"+
+      "<div class='b1row'><button class='b1go' id='add'>كمّل صح</button><button class='b1stop' id='out'>كسر الترابط · خرج</button></div>");
+    el.querySelector('#add').onclick=function(){ lines.push(1); var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(alive[k])break } t=k; draw() };
+    el.querySelector('#out').onclick=function(){
+      alive[t]=0;
+      var rest=alive.map(function(a,k){return a?k:-1}).filter(function(k){return k>=0});
+      if(rest.length<=1){ if(rest.length)sc[rest[0]]+=5; round++; init(); if(round>=4)return finish(el,sc,function(){G.turnstory.play(el,g)}); }
+      else { var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(alive[k])break } t=k }
+      draw();
+    };
+  }
+  draw();
+}};
+
+/* ٥٠) دقيقة بالظبط */
+var G50=["البحر","أكلة بتحبها","مدرستك","السفر","الكورة"];
+G.exactmin={n:"دقيقة بالظبط",e:"⏱️",d:"متوسط",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
+  var n=pcN(), sc=mk(n), t=0, i=0, started=0, step=0;
+  function draw(){
+    var topic=G50[i%G50.length];
+    if(step===0){
+      shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+"</p><p class='b1r'>"+U.esc(topic)+"</p>"+
+        "<p class='b1m'>اتكلم لحد ما تحس إن الدقيقة عدت، وبعدين دوس خلصت</p>"+
+        "<button class='b1go' id='go'>ابدأ</button>");
+      el.querySelector('#go').onclick=function(){ started=Date.now(); step=1; draw() };
+      return;
+    }
+    shell(el,bar(sc,t)+"<p class='b1t'>اتكلم...</p><p class='b1r'>"+U.esc(topic)+"</p>"+
+      "<button class='b1go' id='stop'>خلصت</button>");
+    el.querySelector('#stop').onclick=function(){
+      var secs=(Date.now()-started)/1000, diff=Math.abs(60-secs);
+      if(diff<3)sc[t]+=5; else if(diff<7)sc[t]+=3; else if(diff<12)sc[t]+=1;
+      shell(el,"<p class='b1t'>الوقت الحقيقي</p><p class='b1r'>"+ar(Math.round(secs))+" ثانية</p>"+
+        "<p class='b1m'>الفرق "+ar(Math.round(diff))+" ثانية</p><button class='b1go' id='nx'>كمّل</button>");
+      el.querySelector('#nx').onclick=function(){ step=0; i++; t=nt(t,n); if(i>=5*n)return finish(el,sc,function(){G.exactmin.play(el,g)}); draw() };
+    };
+  }
+  draw();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

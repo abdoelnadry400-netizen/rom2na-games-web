@@ -3688,6 +3688,16 @@ html[dir=ltr] .pfsw.on span{transform:translateX(19px)}
 .b1two b{flex:1;text-align:center;padding:14px 10px;border-radius:14px;background:var(--pill);border:1px solid var(--line);font-size:16px;color:var(--ink)}
 .b1in{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 14px;margin-top:10px}
 .b1cv{width:100%;height:260px;border-radius:16px;background:var(--pill);border:1.5px solid var(--line);touch-action:none;display:block}
+.blw{padding:12px}
+.bltop{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.bltop b{color:var(--ink)}
+.blmeta{font-size:12px;color:var(--mute);margin-bottom:8px}
+.bltable{display:flex;gap:8px;justify-content:center;min-height:86px;align-items:center;margin:8px 0}
+.bltable small{display:block;font-size:10px;color:var(--mute);text-align:center;margin-top:2px}
+.blhand{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.blb{border:0;background:transparent;padding:0;cursor:pointer}
+.blc{display:flex;flex-direction:column;align-items:center;justify-content:center;height:62px;border-radius:10px;background:var(--pill);border:1.5px solid var(--line);color:var(--sc,#fff);font-size:13px;font-weight:800;line-height:1.1}
+.blc i{font-style:normal;font-size:12px}
 `;document.head.appendChild(st)})();
 
 /* صور الإيموجي (Apple) — مضمونة على أي جهاز، مش جليف خطوط */
@@ -9350,6 +9360,160 @@ G.secondbid={n:"مزاد الثواني",e:"⏱️",d:"متوسط",p:"من ٣ ل
     if(left<=0){ setTimeout(function(){ var f=el.querySelector('#fin'); if(f)f.click() },50) }
   }
   draw();
+}};
+})();
+
+/* ===== بلوت — ٣٢ كارت، صن/حكم، حساب رسمي (١٦٢ حكم / ١٣٠ صن) ===== */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+var SUITS=[["♠","#B4C4F2","بستوني"],["♥","#FF7A6B","هاص"],["♦","#F2C64E","ديمن"],["♣","#4FD48F","شريا"]];
+var RANKS=["7","8","9","10","J","Q","K","A"];
+var RN={"7":"٧","8":"٨","9":"٩","10":"١٠","J":"ولد","Q":"بنت","K":"شايب","A":"إكّة"};
+function mkDeck(){ var d=[]; for(var s=0;s<4;s++)for(var r=0;r<8;r++)d.push({s:s,r:r}); return d }
+function pts(c,mode,trump){
+  var isTrump=(mode==="hokum"&&c.s===trump);
+  var R=c.r;
+  if(isTrump){ if(R===4)return 20; if(R===2)return 14; if(R===7)return 11; if(R===3)return 10; if(R===6)return 4; if(R===5)return 3; return 0 }
+  if(R===7)return 11; if(R===3)return 10; if(R===6)return 4; if(R===5)return 3; if(R===4)return 2; return 0;
+}
+function strength(c,mode,trump){
+  var isTrump=(mode==="hokum"&&c.s===trump);
+  if(isTrump){ return 100+[0,1,3,5,7,6,4,2][c.r] }
+  return [0,1,2,3,4,5,6,7][c.r];
+}
+function fmtCard(c){ return "<span class='blc' style='--sc:"+SUITS[c.s][1]+"'>"+RN[RANKS[c.r]]+"<i>"+SUITS[c.s][0]+"</i></span>" }
+function shell(el,inner){U.shell(el,"<div class='ngcard b1c blw'>"+inner+"</div>");return el.firstChild}
+function finish(el,sc,again,title){
+  U.result(el,{title:title||"خلصت",sub:"نقط الصكة",score:[{l:"إنت وزميلك",v:sc[0]},{l:"الخصوم",v:sc[1]}],again:again});
+}
+/* مشاريع: سرا ٣ متتالية، خمسين ٤، مية ٥ — أعلى مشروع بياخد كل المشاريع */
+function bestProject(hand,mode){
+  var bySuit={};
+  hand.forEach(function(c){ (bySuit[c.s]=bySuit[c.s]||[]).push(c.r) });
+  var best=null;
+  Object.keys(bySuit).forEach(function(s){
+    var rs=bySuit[s].slice().sort(function(a,b){return a-b}), run=1, maxRun=1;
+    for(var i=1;i<rs.length;i++){ if(rs[i]===rs[i-1]+1)run++; else run=1; if(run>maxRun)maxRun=run }
+    if(maxRun>=3){ var name=maxRun>=5?"مية":(maxRun===4?"خمسين":"سرا"); var val=(mode==="san")?(maxRun>=5?20:(maxRun===4?10:4)):(maxRun>=5?10:(maxRun===4?5:2)); if(!best||val>best.val)best={name:name,val:val,run:maxRun} }
+  });
+  return best;
+}
+function hasBaloot(hand,trump){ var k=false,q=false; hand.forEach(function(c){ if(c.s===trump&&c.r===6)k=true; if(c.s===trump&&c.r===5)q=true }); return k&&q }
+
+G.baloot={n:"بلوت",e:"🃏",d:"صعب",p:"من ٤ لـ ٤ لاعب",play:function(el,g){
+  var match=[0,0], mode="hokum", trump=0, hands=[[],[],[],[]], table=[], turn=0, buyer=0, tricks=0, bunt=[0,0], lastTrickTeam=0, over=false, gen=0, settledHand=false;
+  function teamOf(p){ return p%2 }
+  function deal(){
+    var d=U.shuf(mkDeck());
+    for(var i=0;i<4;i++)hands[i]=d.slice(i*8,i*8+8);
+    table=[]; turn=buyer; tricks=0; bunt=[0,0]; settledHand=false; gen++;
+  }
+  function bidding(){
+    var suits=SUITS.map(function(s,i){return "<button class='b1opt' data-h='"+i+"'>حكم "+s[2]+"</button>"}).join("");
+    shell(el,"<div class='b1t'>المزايدة</div><p class='b1m'>إنت المشتري أو بس</p>"+
+      "<div class='b1grid'>"+suits+"</div><button class='b1go' id='san' style='margin-top:9px'>صن (بدون حكم)</button>");
+    el.querySelectorAll('.b1opt').forEach(function(b){ b.onclick=function(){ mode="hokum"; trump=+b.dataset.h; buyer=0; deal(); play(); } });
+    el.querySelector('#san').onclick=function(){ mode="san"; trump=-1; buyer=0; deal(); play() };
+  }
+  function handHTML(){
+    return "<div class='blhand'>"+hands[0].map(function(c,i){return "<button class='blb' data-i='"+i+"'>"+fmtCard(c)+"</button>"}).join("")+"</div>";
+  }
+  function play(){
+    if(over)return;
+    if(tricks>=8){ return settle() }
+    var isUserTurn=(turn===0);
+    var led=table.length?table[0].c.s:-1;
+    var legal=hands[turn].filter(function(c){ return led<0||c.s===led||(mode==="hokum"&&c.s===trump&&hands[turn].some(function(x){return x.s===led}))||!hands[turn].some(function(x){return x.s===led}) });
+    if(led>=0&&hands[turn].some(function(x){return x.s===led})) legal=hands[turn].filter(function(c){return c.s===led});
+    var html="<div class='bltop'><span>إنت وزميلك: <b>"+ar(match[0])+"</b></span><span>الخصوم: <b>"+ar(match[1])+"</b></span></div>"+
+      "<div class='blmeta'>"+(mode==="hokum"?("حكم "+SUITS[trump][2]):"صن")+" · أكلة "+ar(tricks+1)+" من ٨</div>"+
+      "<div class='bltable'>"+table.map(function(t){return "<div>"+fmtCard(t.c)+"<small>"+["إنت","زميلك","خصم","خصم"][t.p]+"</small></div>"}).join("")+"</div>"+
+      "<p class='b1m'>بُنط: إنتوا "+ar(bunt[0])+" · الخصوم "+ar(bunt[1])+"</p>";
+    if(isUserTurn){
+      html+=handHTML();
+      var c=shell(el,html);
+      c.querySelectorAll('.blb').forEach(function(b){ var myGen=gen; b.onclick=function(){
+        if(myGen!==gen)return;
+        var i=+b.dataset.i, card=hands[0][i];
+        if(!card||legal.indexOf(card)<0)return;
+        gen++;
+        hands[0].splice(i,1); table.push({p:0,c:card}); turn=1; step();
+      }});
+    }else{
+      html+="<p class='b1m'>"+["إنت","زميلك","خصم","خصم"][turn]+" بيلعب…</p>";
+      shell(el,html);
+      var bGen=gen;
+      setTimeout(function(){
+        if(bGen!==gen)return;
+        gen++;
+        var pool=legal.length?legal:hands[turn];
+        var pick=pool[Math.floor(Math.random()*pool.length)];
+        var ix=hands[turn].indexOf(pick);
+        hands[turn].splice(ix,1); table.push({p:turn,c:pick}); turn=(turn+1)%4;
+        step();
+      },520);
+    }
+  }
+  function step(){
+    if(table.length===4){
+      var ledS=table[0].c.s, best=table[0];
+      table.forEach(function(t){
+        var a=strength(t.c,mode,trump), b=strength(best.c,mode,trump);
+        var aT=(mode==="hokum"&&t.c.s===trump), bT=(mode==="hokum"&&best.c.s===trump);
+        if(aT&&!bT)best=t; else if(aT===bT&&(aT||t.c.s===ledS)&&a>b)best=t;
+        else if(!aT&&!bT&&t.c.s===ledS&&best.c.s!==ledS)best=t;
+      });
+      var wTeam=teamOf(best.p);
+      table.forEach(function(t){ bunt[wTeam]+=pts(t.c,mode,trump) });
+      lastTrickTeam=wTeam;
+      tricks++;
+      table=[]; turn=best.p;
+      setTimeout(play,420);
+      return;
+    }
+    turn=turn%4; play();
+  }
+  function settle(){
+    if(settledHand)return; settledHand=true;
+    bunt[lastTrickTeam]+=10;
+    var proj=[bestProject(hands[0].concat([]),mode),null];
+    var bp=[bestProject(hands[0],mode),bestProject(hands[1],mode)], bp2=[bestProject(hands[2],mode),bestProject(hands[3],mode)];
+    var pTeamA=[bp[0],bp[1]].filter(Boolean).sort(function(a,b){return b.val-a.val})[0]||null;
+    var pTeamB=[bp2[0],bp2[1]].filter(Boolean).sort(function(a,b){return b.val-a.val})[0]||null;
+    var balA=hasBaloot(hands[0],trump)||hasBaloot(hands[1],trump);
+    var raw=[bunt[0],bunt[1]];
+    var add=[0,0];
+    if(pTeamA||pTeamB){
+      if(pTeamA&&(!pTeamB||pTeamA.val>=pTeamB.val))add[0]+=pTeamA.val; else add[1]+=pTeamB.val;
+    }
+    if(mode==="hokum"&&balA)add[0]+=2;
+    var total=(mode==="hokum")?162:130;
+    var aB=raw[0]+add[0], bB=raw[1]+add[1];
+    function conv(x,m){
+      if(m==="hokum"){ var q=Math.floor(x/10), r=x%10; return q+(r>=6?1:0) }
+      var q2=Math.floor(x/10)*2, r2=x%10; return q2+(r2>=6?2:(r2===5?1:0));
+    }
+    var cap=(mode==="hokum")?16:26;
+    var buyerBunt=(buyer%2===0)?aB:bB, oppBunt=(buyer%2===0)?bB:aB;
+    var buyerPts=conv(buyerBunt,mode), oppPts=conv(oppBunt,mode);
+    if(buyerPts<=oppPts){ buyerPts=0; oppPts=cap }
+    var gained=[0,0];
+    if(buyer%2===0){ gained[0]=buyerPts; gained[1]=oppPts } else { gained[0]=oppPts; gained[1]=buyerPts }
+    match[0]+=gained[0]; match[1]+=gained[1];
+    var done=(match[0]>=152||match[1]>=152);
+    shell(el,"<div class='b1t'>حساب اليد</div>"+
+      "<p class='b1m'>بُنط الورق: إنتوا "+ar(raw[0])+" · الخصوم "+ar(raw[1])+" (من "+ar(total)+")</p>"+
+      (add[0]||add[1]?"<p class='b1m'>مشاريع: إنتوا "+ar(add[0])+" · الخصوم "+ar(add[1])+"</p>":"")+
+      "<p class='b1r'>نقط اليد: إنتوا "+ar(gained[0])+" · الخصوم "+ar(gained[1])+"</p>"+
+      "<p class='b1m'>الصكة: "+ar(match[0])+" — "+ar(match[1])+"</p>"+
+      "<button class='b1go' id='nx'>"+(done?"شوف النتيجة":"اليد الجاية")+"</button>");
+    el.querySelector('#nx').onclick=function(){
+      if(done)return finish(el,match,function(){G.baloot.play(el,g)},match[0]>match[1]?"إنت وزميلك كسبتوا الصكة":"الخصوم كسبوا الصكة");
+      buyer=(buyer+1)%4; bidding();
+    };
+  }
+  bidding();
 }};
 })();
 

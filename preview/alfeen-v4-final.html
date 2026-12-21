@@ -10167,7 +10167,7 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
 }};
 })();
 
-/* جاكارو — بورد ٥٢ خانة، ٤ بيادق لكل لاعب، ديك ٢-١٠ + J/Q/K + A، خروج بالـ٦ أو الإيس، أكل، وترتيب فوز */
+/* جاكارو — ٥٢ خانة، ٤ بيادق، ديك ٢-١٠+J/Q/K+A، خروج بال٦/الإيس، ٧ مقسومة، ٤ بالعكس، ١١ تبديل */
 (function(){
 var U=window.NGU, G=window.NG=window.NG||{};
 var PATH=[
@@ -10202,6 +10202,7 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
   var ORDER=(NP===2)?[0,2]:((NP===3)?[0,1,2]:[0,1,2,3]);
   var tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
   var idx=0, card=0, deck=[], over=false, draws=0, caps=[0,0,0,0], tries=0, order=[], gen=0;
+  var phase="pick", pickIdx=-1, left7=0;
 
   function cellOf(p,pos){
     if(pos<0)return null;
@@ -10217,12 +10218,26 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
     return res;
   }
   function canExit(c){ return c===6||c===1 }
+  function stepLegal(p,i,steps,dir){
+    var pos=tokens[p][i];
+    if(pos<0)return dir>0&&canExit(steps);
+    if(pos>=56)return false;
+    var t=pos+steps*dir;
+    return t>=0&&t<=56;
+  }
+  function swapLegal(p,i){
+    var pos=tokens[p][i];
+    if(pos<0||pos>51)return false;
+    for(var q=0;q<4;q++){ if(q===p)continue;
+      for(var k=0;k<4;k++){ var o=tokens[q][k]; if(o>=0&&o<=51)return true } }
+    return false;
+  }
   function canMove(p,i){
     if(card<=0||over)return false;
-    var pos=tokens[p][i];
-    if(pos<0)return canExit(card);
-    if(pos>=56)return false;
-    return pos+card<=56;
+    if(card===7)return stepLegal(p,i,1,1)||stepLegal(p,i,6,1);
+    if(card===4)return stepLegal(p,i,4,1)||stepLegal(p,i,4,-1);
+    if(card===11)return swapLegal(p,i)||stepLegal(p,i,11,1);
+    return stepLegal(p,i,card,1);
   }
   function newDeck(){
     deck=[];
@@ -10240,9 +10255,7 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
     });
     HOME_PATH.forEach(function(col,pi){
       if(ORDER.indexOf(pi)<0)return;
-      col.forEach(function(rc){
-        put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;background:"+COL[pi]+";opacity:.28'></div>");
-      });
+      col.forEach(function(rc){ put(rc[0],rc[1],"<div style='position:absolute;inset:1px;border-radius:6px;background:"+COL[pi]+";opacity:.28'></div>"); });
     });
     ORDER.forEach(function(pi){
       tokens[pi].forEach(function(pos,ti){
@@ -10274,58 +10287,100 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
       var can=canMove(0,i);
       return "<button class='jt' data-i='"+i+"' style='background:none;border:0;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;color:"+(can?"var(--ink)":"var(--mute)")+"'>بيدق "+U.fmt(i+1)+"</button>";
     }).join("");
+    var act="";
+    if(phase==="steps7"){
+      for(var s=1;s<=6;s++){
+        if(stepLegal(0,pickIdx,s,1)) act+="<button class='jx' data-st='"+s+"' style='margin:3px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800'>"+U.fmt(s)+" خطوة</button>";
+      }
+    } else if(phase==="dir4"){
+      if(stepLegal(0,pickIdx,4,1)) act+="<button class='jx' data-dir='1' style='margin:3px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800'>٤ قدّام</button>";
+      if(stepLegal(0,pickIdx,4,-1)) act+="<button class='jx' data-dir='-1' style='margin:3px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800'>٤ لورا</button>";
+    } else if(phase==="swap"){
+      for(var q=0;q<4;q++){ if(q===0)continue;
+        tokens[q].forEach(function(o,oi){
+          if(o<0||o>51)return;
+          act+="<button class='jx' data-sw='"+q+"-"+oi+"' style='margin:3px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800'>بدّل مع "+PNAME[q]+" "+U.fmt(oi+1)+"</button>";
+        });
+      }
+    }
     var opp=0; ORDER.forEach(function(p){ if(p!==0)opp+=caps[p] });
     var mineHome=tokens[0].filter(function(t){return t===56}).length;
     U.shell(el,
       "<div class='ngbar'><span>أكلاتك <b>"+U.fmt(caps[0])+"</b></span><i>—</i><span>الخصوم <b>"+U.fmt(opp)+"</b></span><i>—</i><span>في البيت <b>"+U.fmt(mineHome)+"/"+U.fmt(4)+"</b></span></div>"+
       "<div class='ngcard' style='padding:12px'><div class='s'>"+(msg||"")+"</div>"+
       "<div class='t' style='display:grid;grid-template-columns:repeat(15,1fr);gap:2px;width:100%;max-width:340px;margin:0 auto'>"+cells+"</div>"+
-      "<div class='s'>الكارت: "+(card?RN[card]:"—")+(tries>0?" · محاولة "+U.fmt(tries)+" من ٣":"")+"</div></div>"+
+      "<div class='s'>الكارت: "+(card?RN[card]:"—")+(tries>0?" · محاولة "+U.fmt(tries)+" من ٣":"")+(left7>0?" · باقي "+U.fmt(left7)+" من ال٧":"")+"</div></div>"+
       "<div class='ngchips' style='justify-content:center'>"+hand+"</div>"+
+      (act?"<div class='ngchips' style='justify-content:center;flex-wrap:wrap'>"+act+"</div>":"")+
       "<div class='ngbtn'><button id='rl'>اسحب كارت</button></div>");
     el.querySelectorAll('.jt').forEach(function(b){ var myGen=gen; b.onclick=function(){
-      if(myGen!==gen||ORDER[idx]!==0)return;
+      if(myGen!==gen||ORDER[idx]!==0||phase==="steps7"||phase==="dir4"||phase==="swap")return;
       var i=+b.dataset.i;
       if(!canMove(0,i))return;
+      gen++; pickPawn(0,i);
+    }});
+    el.querySelectorAll('.jx').forEach(function(b){ var myGen=gen; b.onclick=function(){
+      if(myGen!==gen||ORDER[idx]!==0)return;
       gen++;
-      applyMove(0,i);
+      if(b.dataset.st) return doMove(0,pickIdx,+b.dataset.st,1);
+      if(b.dataset.dir) return doMove(0,pickIdx,4,+b.dataset.dir);
+      if(b.dataset.sw){ var pr=b.dataset.sw.split("-"); return doSwap(0,pickIdx,+pr[0],+pr[1]) }
     }});
     var rl=el.querySelector('#rl'); if(rl)rl.onclick=draw;
   }
-  function nextTurn(){
-    card=0; tries=0;
-    idx=(idx+1)%ORDER.length;
-    var t=ORDER[idx];
-    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t) botTurn(t) },560);
+  function pickPawn(p,i){
+    if(card===7&&left7>0){ return doMove(p,i,left7,1) }
+    if(card===7){ phase="steps7"; pickIdx=i; render("الـ٧ بتتقسم — اختار كام خطوة للبيدق ده"); return }
+    if(card===4){ phase="dir4"; pickIdx=i; render("الـ٤ قدّام ولا لورا؟"); return }
+    if(card===11&&swapLegal(p,i)){ phase="swap"; pickIdx=i; render("اختار بيدق خصم تبدّله"); return }
+    doMove(p,i,card,1);
   }
-  function draw(){
-    if(over||card>0||ORDER[idx]!==0)return;
-    tries++;
-    card=takeCard();
-    var any=tokens[0].some(function(_,i){return canMove(0,i)});
-    if(!any){
-      if(tries<3){ var c=card; card=0; render("الكارت "+RN[c]+" مش بينفع — محاولة "+U.fmt(tries)+" من ٣، اسحب تاني"); return }
-      card=0; render("تلات محاولات ومفيش حركة — الدور راح للتالي"); nextTurn(); return;
-    }
-    render("كارتك "+RN[card]+" — اختار بيدق");
-  }
-  function applyMove(p,i){
+  function doMove(p,i,steps,dir){
     var pos=tokens[p][i];
-    var target=(pos<0)?(card-1):(pos+card);
+    var target=(pos<0)?(steps-1):(pos+steps*dir);
     if(target>56)target=56;
     tokens[p][i]=target;
     var got=0;
-    if(target<=51){
+    if(target<=51&&target>=0){
       var r=ringOf(p,target);
       if(SAFE.indexOf(r)<0){
         singlesAt(r,p).forEach(function(o){ tokens[o.p][o.i]=-1; caps[p]++; got++ });
       }
     }
+    if(card===7&&steps<7){ left7=7-steps; phase="pick"; card=7;
+      if(tokens[p].some(function(_,k){return stepLegal(p,k,left7,1)})){
+        render("باقي "+U.fmt(left7)+" — اختار بيدق تاني"); return;
+      }
+    }
+    afterMove(p);
+  }
+  function doSwap(p,i,q,k){
+    var tmp=tokens[p][i];
+    tokens[p][i]=tokens[q][k];
+    tokens[q][k]=tmp;
+    afterMove(p);
+  }
+  function afterMove(p){
+    left7=0; phase="pick"; pickIdx=-1;
     var allHome=tokens[p].every(function(t){return t===56});
     if(allHome){ order.push(p); if(p===0||ORDER.filter(function(x){return order.indexOf(x)<0}).length<=1) return finish(); }
-    if(got&&p===0){ card=0; tries=0; render("أكلت! اسحب كارت تاني"); return }
-    if(got&&p!==0){ card=0; setTimeout(function(){ if(!over) botTurn(p) },480); return }
     nextTurn();
+  }
+  function nextTurn(){
+    card=0; tries=0; phase="pick"; pickIdx=-1; left7=0;
+    idx=(idx+1)%ORDER.length;
+    var t=ORDER[idx];
+    if(t!==0)setTimeout(function(){ if(!over&&ORDER[idx]===t) botTurn(t) },520);
+  }
+  function draw(){
+    if(over||card>0||ORDER[idx]!==0)return;
+    tries++;
+    card=takeCard();
+    if(!tokens[0].some(function(_,i){return canMove(0,i)})){
+      if(tries<3){ var c=card; card=0; render("الكارت "+RN[c]+" مش بينفع — محاولة "+U.fmt(tries)+" من ٣، اسحب تاني"); return }
+      card=0; render("تلات محاولات ومفيش حركة — الدور راح للتالي"); nextTurn(); return;
+    }
+    render("كارتك "+RN[card]+" — اختار بيدق");
   }
   function botTurn(p){
     if(over||ORDER[idx]!==p)return;
@@ -10334,7 +10389,7 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
     var opts=[];
     tokens[p].forEach(function(_,i){ if(canMove(p,i))opts.push(i) });
     if(!opts.length){
-      if(tries<3){ card=0; setTimeout(function(){ if(!over&&ORDER[idx]===p) botTurn(p) },260); return }
+      if(tries<3){ card=0; setTimeout(function(){ if(!over&&ORDER[idx]===p) botTurn(p) },240); return }
       nextTurn(); return;
     }
     var pick=opts[0], best=-1;
@@ -10350,7 +10405,12 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
       }
       if(sc>best){best=sc;pick=i}
     });
-    applyMove(p,pick);
+    if(card===11&&swapLegal(p,pick)){ 
+      for(var q=0;q<4;q++){ if(q===p)continue;
+        for(var k=0;k<4;k++){ if(tokens[q][k]>=0&&tokens[q][k]<=51){ return doSwap(p,pick,q,k) } } }
+    }
+    var steps=(card===7)?7:card;
+    doMove(p,pick,steps,1);
   }
   function finish(){
     over=true;
@@ -10362,7 +10422,7 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
       again:function(){G.jacaro.play(el,g)}});
   }
   newDeck();
-  render("اسحب كارت — الخروج من البيت بالـ٦ أو الإيس بس، وأول واحد يوصّل ٤ بيادق للبيت يكسب");
+  render("اسحب كارت — الخروج بالـ٦ أو الإيس، ٧ بتتقسم، ٤ بترجع لورا، و١١ بتبدّل مع الخصم");
 }};
 })();
 
@@ -10373,11 +10433,11 @@ function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤�
 
 G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:function(el,g){
   var W=330,H=330,POCK=17,CR=9.5,SR=11;
-  var coins=[], striker={x:W/2,y:H-30,vx:0,vy:0,r:SR}, aim=null, turn="u", over=false, msg="", moving=false, potted={u:0,b:0}, queenHolder=null, shots=0;
+  var coins=[], striker={x:W/2,y:H-30,vx:0,vy:0,r:SR}, aim=null, turn="u", over=false, msg="", moving=false, potted={u:0,b:0}, inPocket={w:0,b:0}, match={u:0,b:0}, queen={by:null,covered:false,shotsLeft:0}, shots=0;
   var pockets=[[POCK,POCK],[W-POCK,POCK],[POCK,H-POCK],[W-POCK,H-POCK]];
 
   function setup(){
-    coins=[]; potted={u:0,b:0}; queenHolder=null; turn="u"; over=false; shots=0;
+    coins=[]; potted={u:0,b:0}; inPocket={w:0,b:0}; queen={by:null,covered:false,shotsLeft:0}; turn="u"; over=false; shots=0;
     var cx=W/2, cy=H/2, r=CR*2+1.5;
     var order=[[0,0]];
     for(var ring=1;ring<=2;ring++){
@@ -10468,15 +10528,24 @@ G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:fu
   }
   var gotThisShot=false, strikerPotted=false, shotFrames=0;
   function onPocket(c){
-    if(c.c==="q"){ queenHolder=turn; msg="الملكة دخلت — لازم تغطيها"; return }
+    if(c.c==="q"){ queen.by=turn; queen.covered=false; queen.shotsLeft=2; msg="الملكة دخلت — لازم تغطيها بقطعة من قطعك"; return }
+    if(c.c==="w")inPocket.w++; else inPocket.b++;
     var mineCoin=(c.c==="w")?(turn==="u"):(turn==="b");
-    if(mineCoin){ potted[turn]++; gotThisShot=true }
-    else { potted[turn==="u"?"b":"u"]++; }
+    if(mineCoin){
+      potted[turn]++; gotThisShot=true;
+      if(queen.by===turn&&!queen.covered){ queen.covered=true; msg="غطّيت الملكة"; }
+    }
   }
   function endShot(extra){
     moving=false;
-    if(potted.u>=9){ return finish("u") }
-    if(potted.b>=9){ return finish("b") }
+    if(queen.by===turn&&!queen.covered){
+      queen.shotsLeft--;
+      if(queen.shotsLeft<=0){
+        coins.push({x:W/2+(Math.random()-0.5)*4,y:H/2+(Math.random()-0.5)*4,vx:0,vy:0,r:CR,c:"q"});
+        queen.by=null; queen.covered=false; msg="الملكة رجعت نص البورد — محدش غطّاها";
+      }
+    }
+    if(inPocket.w>=9||inPocket.b>=9){ return roundEnd() }
     if(extra&&gotThisShot){ gotThisShot=false; msg="دخلت قطعة من قطعك — العب تاني"; render() ; return }
     gotThisShot=false;
     turn=(turn==="u")?"b":"u";
@@ -10484,11 +10553,22 @@ G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:fu
     render();
     if(turn==="b")setTimeout(botShot,600);
   }
+  function roundEnd(){
+    var pu=inPocket.w+((queen.covered&&queen.by==="u")?5:0);
+    var pb=inPocket.b+((queen.covered&&queen.by==="b")?5:0);
+    match.u+=pu; match.b+=pb;
+    if(match.u>=29||match.b>=29)return finish(match.u>=29?"u":"b");
+    over=true;
+    U.result(el,{big:pu>=pb?"🏆":"😅",title:"خلصت الجولة",
+      sub:"نقطك في الجولة: "+ar(pu)+" · الخصم: "+ar(pb)+" — الماتش "+ar(match.u)+" لـ"+ar(match.b),
+      score:[{l:"نقطك في الماتش",v:ar(match.u)},{l:"نقط الخصم",v:ar(match.b)},{l:"الهدف",v:ar(29)}],
+      again:function(){G.karom.play(el,g)}});
+  }
   function finish(w){
     over=true;
     U.result(el,{big:w==="u"?"🏆":"😅",title:w==="u"?"كسبت الكاروم":"الخصم كسب",
-      sub:w==="u"?"كل قطعك دخلت الجيوب":"قطعك اللي دخلت: "+ar(potted.u)+" من ٩",
-      score:[{l:"قطعك",v:ar(potted.u)},{l:"قطع الخصم",v:ar(potted.b)},{l:"ضربات",v:ar(shots)}],
+      sub:"الماتش: إنت "+ar(match.u)+" — الخصم "+ar(match.b)+" (لحد ٢٩)",
+      score:[{l:"نقطك",v:ar(match.u)},{l:"نقط الخصم",v:ar(match.b)},{l:"ضربات",v:ar(shots)}],
       again:function(){G.karom.play(el,g)}});
   }
   var cv,ctx,raf;
@@ -10537,7 +10617,8 @@ G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:fu
   }
   function render(){
     U.shell(el,
-      "<div class='ngbar'><span>قطعك <b>"+ar(potted.u)+"</b></span><i>—</i><span>الخصم <b>"+ar(potted.b)+"</b></span><i>—</i><span>ضربات <b>"+ar(shots)+"</b></span></div>"+
+      "<div class='ngbar'><span>الماتش <b>"+ar(match.u)+"</b></span><i>—</i><span>الخصم <b>"+ar(match.b)+"</b></span><i>—</i><span>قطعك <b>"+ar(inPocket.w)+"/"+ar(9)+"</b></span></div>"+
+      (queen.by?"<div class='ngbar'><span>الملكة: "+(queen.covered?"مغطّاة":(queen.by==="u"?"عندك — لازم تغطيها":"عند الخصم"))+"</span></div>":"")+
       "<div class='ngcard' style='padding:10px'>"+
       "<div class='s'>"+msg+"</div>"+
       "<canvas id='kcv' width='"+W+"' height='"+H+"' style='width:100%;max-width:340px;display:block;margin:6px auto;border-radius:14px;touch-action:none'></canvas>"+

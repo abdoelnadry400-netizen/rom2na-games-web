@@ -10366,6 +10366,196 @@ G.jacaro={n:"جاكارو",e:"🃏",d:"متوسط",p:"من ٢ لـ ٤ لاعبي
 }};
 })();
 
+/* كاروم — بورد حقيقي، ١٩ قطعة (٩ أبيض/٩ أسود/ملكة حمرا)، ضرب بالعصا، جيوب، وحساب نقط */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+
+G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من ٢ لاعبين",play:function(el,g){
+  var W=330,H=330,POCK=17,CR=9.5,SR=11;
+  var coins=[], striker={x:W/2,y:H-30,vx:0,vy:0,r:SR}, aim=null, turn="u", over=false, msg="", moving=false, potted={u:0,b:0}, queenHolder=null, shots=0;
+  var pockets=[[POCK,POCK],[W-POCK,POCK],[POCK,H-POCK],[W-POCK,H-POCK]];
+
+  function setup(){
+    coins=[]; potted={u:0,b:0}; queenHolder=null; turn="u"; over=false; shots=0;
+    var cx=W/2, cy=H/2, r=CR*2+1.5;
+    var order=[[0,0]];
+    for(var ring=1;ring<=2;ring++){
+      for(var i=0;i<6*ring;i++){
+        var ang=(Math.PI*2/(6*ring))*i;
+        order.push([Math.cos(ang)*r*ring,Math.sin(ang)*r*ring]);
+      }
+    }
+    var colors=[];
+    for(var k=0;k<9;k++)colors.push("w");
+    for(var k2=0;k2<9;k2++)colors.push("b");
+    colors.push("q");
+    colors=U.shuf(colors);
+    order.forEach(function(p,i){
+      var c=colors[i]||"w";
+      coins.push({x:cx+p[0],y:cy+p[1],vx:0,vy:0,r:CR,c:c});
+    });
+  }
+  function draw(ctx){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle="#E9D9B8"; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="#8B6B3D"; ctx.lineWidth=3; ctx.strokeRect(4,4,W-8,H-8);
+    pockets.forEach(function(p){
+      ctx.beginPath(); ctx.fillStyle="#2A2119"; ctx.arc(p[0],p[1],POCK,0,7); ctx.fill();
+    });
+    ctx.strokeStyle="rgba(139,107,61,.45)"; ctx.lineWidth=1;
+    [0.22,0.34,0.46].forEach(function(f){
+      ctx.beginPath(); ctx.arc(W/2,H/2,Math.min(W,H)*f,0,7); ctx.stroke();
+    });
+    coins.forEach(function(c){
+      if(c.dead)return;
+      ctx.beginPath();
+      ctx.fillStyle=(c.c==="q")?"#D93B4B":(c.c==="w"?"#F7F2E6":"#2E3138");
+      ctx.arc(c.x,c.y,c.r,0,7); ctx.fill();
+      ctx.lineWidth=1.4; ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.fillStyle="#F2B632"; ctx.arc(striker.x,striker.y,striker.r,0,7); ctx.fill();
+    ctx.lineWidth=1.6; ctx.strokeStyle="rgba(0,0,0,.4)"; ctx.stroke();
+    if(aim){
+      ctx.beginPath(); ctx.strokeStyle="rgba(242,182,50,.85)"; ctx.lineWidth=2;
+      ctx.moveTo(striker.x,striker.y); ctx.lineTo(aim.x,aim.y); ctx.stroke();
+    }
+  }
+  function physics(){
+    var any=false;
+    coins.forEach(function(c){
+      if(c.dead)return;
+      c.x+=c.vx; c.y+=c.vy; c.vx*=0.975; c.vy*=0.975;
+      if(Math.abs(c.vx)<0.18)c.vx=0; if(Math.abs(c.vy)<0.18)c.vy=0;
+      if(c.vx||c.vy)any=true;
+      if(c.x<CR){c.x=CR;c.vx=-c.vx*0.85} if(c.x>W-CR){c.x=W-CR;c.vx=-c.vx*0.85}
+      if(c.y<CR){c.y=CR;c.vy=-c.vy*0.85} if(c.y>H-CR){c.y=H-CR;c.vy=-c.vy*0.85}
+      pockets.forEach(function(p){
+        var dx=c.x-p[0],dy=c.y-p[1];
+        if(Math.sqrt(dx*dx+dy*dy)<POCK-3){ c.dead=true; c.vx=c.vy=0; onPocket(c) }
+      });
+    });
+    striker.x+=striker.vx; striker.y+=striker.vy; striker.vx*=0.975; striker.vy*=0.975;
+    if(Math.abs(striker.vx)<0.18)striker.vx=0; if(Math.abs(striker.vy)<0.18)striker.vy=0;
+    if(striker.vx||striker.vy)any=true;
+    if(striker.x<SR){striker.x=SR;striker.vx=-striker.vx*0.85} if(striker.x>W-SR){striker.x=W-SR;striker.vx=-striker.vx*0.85}
+    if(striker.y<SR){striker.y=SR;striker.vy=-striker.vy*0.85} if(striker.y>H-SR){striker.y=H-SR;striker.vy=-striker.vy*0.85}
+    pockets.forEach(function(p){
+      var dx=striker.x-p[0],dy=striker.y-p[1];
+      if(Math.sqrt(dx*dx+dy*dy)<POCK-3){ striker.vx=striker.vy=0; striker.x=W/2; striker.y=H-30; strikerPotted=true; msg="العصا دخلت الجيب — دور الخصم" }
+    });
+    coins.forEach(function(a){
+      if(a.dead)return;
+      coins.forEach(function(b){
+        if(b===a||b.dead)return;
+        var dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy);
+        if(d>0&&d<a.r+b.r){
+          var nx=dx/d, ny=dy/d, ov=(a.r+b.r-d)/2;
+          a.x-=nx*ov; a.y-=ny*ov; b.x+=nx*ov; b.y+=ny*ov;
+          var p=(a.vx*nx+a.vy*ny)-(b.vx*nx+b.vy*ny);
+          if(p>0){ a.vx-=p*nx*0.96; a.vy-=p*ny*0.96; b.vx+=p*nx*0.96; b.vy+=p*ny*0.96 }
+        }
+      });
+      var dx=striker.x-a.x, dy=striker.y-a.y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d>0&&d<a.r+striker.r){
+        var nx=dx/d, ny=dy/d, ov=(a.r+striker.r-d)/2;
+        a.x-=nx*ov; a.y-=ny*ov; striker.x+=nx*ov; striker.y+=ny*ov;
+        var p=(striker.vx*nx+striker.vy*ny)-(a.vx*nx+a.vy*ny);
+        if(p>0){ striker.vx-=p*nx*0.9; striker.vy-=p*ny*0.9; a.vx+=p*nx*1.1; a.vy+=p*ny*1.1 }
+      }
+    });
+    return any;
+  }
+  var gotThisShot=false, strikerPotted=false, shotFrames=0;
+  function onPocket(c){
+    if(c.c==="q"){ queenHolder=turn; msg="الملكة دخلت — لازم تغطيها"; return }
+    var mineCoin=(c.c==="w")?(turn==="u"):(turn==="b");
+    if(mineCoin){ potted[turn]++; gotThisShot=true }
+    else { potted[turn==="u"?"b":"u"]++; }
+  }
+  function endShot(extra){
+    moving=false;
+    if(potted.u>=9){ return finish("u") }
+    if(potted.b>=9){ return finish("b") }
+    if(extra&&gotThisShot){ gotThisShot=false; msg="دخلت قطعة من قطعك — العب تاني"; render() ; return }
+    gotThisShot=false;
+    turn=(turn==="u")?"b":"u";
+    msg=(turn==="u")?"دورك — صوّب واضرب":"الخصم بيضرب…";
+    render();
+    if(turn==="b")setTimeout(botShot,600);
+  }
+  function finish(w){
+    over=true;
+    U.result(el,{big:w==="u"?"🏆":"😅",title:w==="u"?"كسبت الكاروم":"الخصم كسب",
+      sub:w==="u"?"كل قطعك دخلت الجيوب":"قطعك اللي دخلت: "+ar(potted.u)+" من ٩",
+      score:[{l:"قطعك",v:ar(potted.u)},{l:"قطع الخصم",v:ar(potted.b)},{l:"ضربات",v:ar(shots)}],
+      again:function(){G.karom.play(el,g)}});
+  }
+  var cv,ctx,raf;
+  function loop(){
+    if(over)return;
+    window.__kf=(window.__kf||0)+1;
+    shotFrames++;
+    if(shotFrames>420){
+      coins.forEach(function(c){c.vx=0;c.vy=0});
+      striker.vx=0; striker.vy=0;
+      moving=false; shotFrames=0;
+      var sp2=strikerPotted; strikerPotted=false;
+      return endShot(!sp2);
+    }
+    window.__kmoving=moving;
+    if(moving){
+      var any=physics();
+      draw(ctx);
+      if(!any||strikerPotted){
+        moving=false;
+        var sp=strikerPotted; strikerPotted=false;
+        endShot(!sp);
+      }
+      else raf=requestAnimationFrame(loop);
+    }
+  }
+  function shoot(tx,ty){
+    if(over||moving||turn!=="u")return;
+    var dx=tx-striker.x, dy=ty-striker.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+    var power=Math.min(14,4+d/14);
+    striker.vx=(dx/d)*power; striker.vy=(dy/d)*power;
+    shots++; aim=null; moving=true; shotFrames=0; msg="…"; render(); loop();
+  }
+  function botShot(){
+    if(over||turn!=="b")return;
+    var targets=coins.filter(function(c){return !c.dead&&c.c==="b"});
+    if(!targets.length)targets=coins.filter(function(c){return !c.dead});
+    var t=targets[Math.floor(Math.random()*targets.length)];
+    if(!t){ return finish("u") }
+    striker.x=W/2; striker.y=H-30;
+    var dx=t.x-striker.x, dy=t.y-striker.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+    var power=Math.min(14,5+d/13);
+    striker.vx=(dx/d)*power+(Math.random()-0.5)*1.2;
+    striker.vy=(dy/d)*power+(Math.random()-0.5)*0.6;
+    shots++; moving=true; shotFrames=0; render(); loop();
+  }
+  function render(){
+    U.shell(el,
+      "<div class='ngbar'><span>قطعك <b>"+ar(potted.u)+"</b></span><i>—</i><span>الخصم <b>"+ar(potted.b)+"</b></span><i>—</i><span>ضربات <b>"+ar(shots)+"</b></span></div>"+
+      "<div class='ngcard' style='padding:10px'>"+
+      "<div class='s'>"+msg+"</div>"+
+      "<canvas id='kcv' width='"+W+"' height='"+H+"' style='width:100%;max-width:340px;display:block;margin:6px auto;border-radius:14px;touch-action:none'></canvas>"+
+      "<div class='s'>دوس على البورد في اتجاه الضربة — كل ما تبعد عن العصا الضربة تبقى أقوى</div></div>");
+    cv=el.querySelector('#kcv'); ctx=cv.getContext('2d');
+    cv.onpointerdown=function(e){
+      var r=cv.getBoundingClientRect();
+      var x=(e.clientX-r.left)*(W/r.width), y=(e.clientY-r.top)*(H/r.height);
+      aim={x:x,y:y}; draw(ctx); shoot(x,y);
+    };
+    draw(ctx);
+  }
+  setup();
+  msg="دورك — صوّب واضرب";
+  render();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

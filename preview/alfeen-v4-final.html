@@ -1019,7 +1019,7 @@ try{tabsT[1].tg.classList.add("long3")}catch(e){}
 /* ---------- screens ---------- */
 function fit(){
   const sa=parseFloat(getComputedStyle(d).paddingTop)||0;
-  main.style.setProperty("--mt",Math.max(0,chrome.offsetHeight-sa)+"px");
+  main.style.setProperty("--mt",Math.max(0,chrome.offsetHeight-sa+16)+"px");
   d.style.setProperty("--hdb",chrome.offsetHeight+"px");
   const b=document.getElementById("bar");if(b)d.style.setProperty("--barh",b.offsetHeight+"px");
   try{fitHdEn()}catch(e){}
@@ -3619,19 +3619,47 @@ main{padding-top:max(var(--mt,112px),112px)!important}
 
 
 <style id="capFix">
-#sr .row{height:85px!important;min-height:85px!important;border-radius:999px!important;padding:8px!important;gap:12px!important;overflow:hidden!important;margin-bottom:12px!important;box-sizing:border-box!important}
+/* ===== one capsule component, shared by every screen ===== */
+:root{
+  --cap-h:85px;--cap-pad:8px;--cap-gap:12px;--cap-mb:12px;
+  --cap-ico:60px;--cap-chev:48px;--cap-bw:1.5px;
+  --cap-bg:var(--bg);--cap-line:var(--line);
+  --cap-chev-bg:var(--pill);--cap-chev-ink:var(--ink);
+  --cap-ico-bg:var(--acc,#3FC9AC)
+}
+#top .row,#sh .row,#sr .row,#sc .row{height:var(--cap-h)!important;min-height:var(--cap-h)!important;border-radius:999px!important;background:var(--cap-bg)!important;border:var(--cap-bw) solid var(--cap-line)!important;padding:var(--cap-pad)!important;gap:var(--cap-gap)!important;margin-bottom:var(--cap-mb)!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important}
+html body #top .row .tile,#sh .row .tile,#sr .row .tile,#sc .row .tile{width:var(--cap-ico)!important;height:var(--cap-ico)!important;flex:0 0 var(--cap-ico)!important;border-radius:50%!important;background:var(--cap-ico-bg)!important;border:0!important;font-size:26px!important;display:grid!important;place-items:center!important;overflow:hidden!important;color:#1B1740!important}
+html body #sr #vbox .row.duo .gpan .tile{width:var(--cap-ico)!important;height:var(--cap-ico)!important;flex:0 0 var(--cap-ico)!important;border-radius:50%!important;background:var(--cap-ico-bg)!important;border:0!important;font-size:26px!important;display:grid!important;place-items:center!important;overflow:hidden!important}
+html body #sr .row .tile .emj,html body #sr .row .tile img,html body #top .row .tile .emj,html body #top .row .tile img,html body #sh .row .tile .emj,html body #sh .row .tile img,html body #sc .row .tile .emj,html body #sc .row .tile img{width:32px!important;height:32px!important;object-fit:contain!important}
 #sr .row .gpan{width:66px!important;inset-block:0!important;inset-inline-start:0!important;border-inline-end:0!important;background:transparent!important;display:grid!important;place-items:center!important}
-html body #sr #vbox .row.duo .gpan .tile{width:60px!important;height:60px!important;flex:0 0 60px!important;border-radius:50%!important;background:var(--acc,#3FC9AC)!important;border:0!important;font-size:26px!important;display:grid!important;place-items:center!important;overflow:hidden!important}
-#sr .row .gpan .tile .em2,#sr .row .gpan .tile img{width:32px!important;height:32px!important;object-fit:contain!important}
 #sr .row.duo{padding-inline-start:74px!important;padding-inline-end:8px!important}
-#sr .row .go{width:48px!important;height:48px!important;min-width:48px!important;border-radius:50%!important;background:#12352B!important;color:#fff!important;border:0!important;display:grid!important;place-items:center!important;margin-inline-end:0!important}
-#sr .row .go svg{width:18px!important;height:18px!important;stroke:#fff!important}
-#sr .row .tx{gap:2px!important}
-#sr .row .tx b{font-size:15px!important;line-height:1.2!important}
-#sr .row .tx span{font-size:11.5px!important;line-height:1.25!important}
-#sr .row .gch{display:none!important}
+#top .row .go,#sh .row .go,#sr .row .go,#sc .row .go{width:var(--cap-chev)!important;height:var(--cap-chev)!important;min-width:var(--cap-chev)!important;border-radius:50%!important;background:var(--cap-chev-bg)!important;color:var(--cap-chev-ink)!important;border:0!important;display:grid!important;place-items:center!important;margin-inline-end:0!important}
+#top .row .go svg,#sh .row .go svg,#sr .row .go svg,#sc .row .go svg{width:18px!important;height:18px!important;stroke:var(--cap-chev-ink)!important}
+#top .row .tx,#sh .row .tx,#sr .row .tx,#sc .row .tx{gap:2px!important}
+#top .row .tx b,#sh .row .tx b,#sr .row .tx b,#sc .row .tx b{font-size:15px!important;line-height:1.2!important}
+#top .row .tx span,#sh .row .tx span,#sr .row .tx span,#sc .row .tx span{font-size:11.5px!important;line-height:1.25!important}
+#top .row .gch,#sh .row .gch,#sr .row .gch,#sc .row .gch{display:none!important}
+/* same surface tokens on every other capsule-shaped element */
+html body .tg{background:var(--cap-bg)!important;border:var(--cap-bw) solid var(--cap-line)!important}
+html body .xpill,html body #howT.howT{background:var(--cap-bg)!important;border:var(--cap-bw) solid var(--cap-line)!important}
+html body .xcard{background:var(--cap-bg)!important;border:var(--cap-bw) solid var(--cap-line)!important}
+html body #car .ci .cc{background:var(--cap-bg)!important;border:var(--cap-bw) solid var(--cap-line)!important}
+html body #hd{border-width:var(--cap-bw)!important}
 </style>
 
+
+<style id="hdrFix3">
+#chrome{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#chrome::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:100%!important;height:18px!important;background:linear-gradient(to bottom,var(--bg) 0%,color-mix(in srgb,var(--bg) 0%,transparent) 100%)!important;pointer-events:none!important;z-index:-1!important}
+#sr .row{background:var(--bg)!important}
+#sr .row .go{background:var(--pill)!important;color:var(--ink)!important}
+#sr .row .go svg{stroke:var(--ink)!important}
+</style>
+<style id="capFix2">
+html body .xrail{background:transparent!important;border-inline-start:0!important;border-inline-end:var(--cap-bw) solid var(--cap-line)!important}
+html body .xic{background:var(--cap-ico-bg)!important;border:0!important}
+html body .xic svg{stroke:#1B1740!important}
+</style>
 
 <script>
 (function(){

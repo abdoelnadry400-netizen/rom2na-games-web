@@ -40,5 +40,5 @@ if [ -z "$PASS" ] || [ ! -f "$KS" ]; then echo "Signing key not available (set A
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out "Alfeen-$VERSION_NAME.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose "Alfeen-$VERSION_NAME.apk" | head -5
+"$BT/apksigner" verify --verbose --print-certs "Alfeen-$VERSION_NAME.apk" | head -14
 echo "built: $(pwd)/Alfeen-$VERSION_NAME.apk (versionCode $VERSION_CODE)"

@@ -850,9 +850,9 @@ const draw=()=>{const over=u>=3||c>=3;el.innerHTML="<h2>أنت "+u+" - "+c+" ا�
 el.querySelectorAll(".rp").forEach(x=>x.onclick=()=>{if(busy)return;busy=true;const m=+x.dataset.i;el.innerHTML="<h2>دورك: "+M[m]+"</h2><p class='ms'>دور الروبوت 🤖 بيفكر...</p>";setTimeout(()=>{const k=bp();cnt[m]++;hist.push(m);if(m===k)msg="تعادل "+M[m]+" "+M[k]+" · دورك تاني";else if(beat(k)===m){u++;msg="كسبت الجولة "+M[m]+" ضد "+M[k]}else{c++;msg="خسرت الجولة "+M[m]+" ضد "+M[k]}busy=false;draw()},900)})};draw()}},
 {id:"qz",desc:"5 أسئلة عن مصر، تجاوب إنت الأول وبعدين الروبوت.",ic:"#A9C2E8",n:"سؤال وجواب مصري",e:"🧠",d:"متوسط",p:"دور ليك ودور للروبوت",r:[["الفكرة","5 أسئلة ثقافة عامة عن مصر. في كل سؤال إنت بتجاوب الأول، وبعدك الروبوت بيجاوب. دور ليك ودور له."],["إزاي تبدأ","اقرا السؤال واختار إجابة من الاختيارات."],["إزاي تكسب","اللي يجاوب صح أكتر يكسب."],["النقاط","كل إجابة صح = نقطة."],["مثال","السؤال: عاصمة مصر إيه؟ دوس على «القاهرة» تاخد نقطة."],["العقوبة","اللي يخسر يحكي نكتة 😄"]],play:function qz(el,lv){const Q=[["عاصمة مصر إيه؟",["القاهرة","الإسكندرية","أسوان","الأقصر"],0],["مين بنى الهرم الأكبر في الجيزة؟",["خوفو","رمسيس الثاني","توت عنخ آمون","خفرع"],0],["الأكلة الشعبية اللي فيها أرز وعدس ومكرونة اسمها إيه؟",["كشري","ملوخية","فول","طعمية"],0],["البحر اللي على حدود مصر الشمالية؟",["المتوسط","الأحمر","الأسود","العربي"],0],["شم النسيم بييجي في أنهي فصل؟",["الربيع","الشتاء","الصيف","الخريف"],0],["أكبر محافظة في مصر مساحةً؟",["الوادي الجديد","القاهرة","الجيزة","الشرقية"],0],["أهرامات الجيزة الرئيسية عددها كام؟",["2","3","5","7"],1],["النهر اللي بيعدّي في مصر اسمه إيه؟",["النيل","الفرات","دجلة","الأمازون"],0]];
 const qs=Q.slice().sort(()=>Math.random()-.5).slice(0,5),acc={easy:.4,medium:.7,hard:.95}[lv];let i=0,u=0,c=0;
-const ask=()=>{if(i>=5){done(u>c);NGU.spEnd(el,u,c,function(){qz(el,lv)})}
+const ask=()=>{if(i>=5){done(u>c);return NGU.spEnd(el,u,c,function(){qz(el,lv)})}
 const [q,o,a]=qs[i],op=o.map((t,k)=>({t,ok:k===a})).sort(()=>Math.random()-.5);el.innerHTML="<p class='ms'>سؤال "+(i+1)+" من 5 · أنت "+u+" · الروبوت "+c+"</p><h2>"+q+"</h2>"+op.map((x,k)=>"<button class='b o' data-k='"+k+"'>"+x.t+"</button>").join("");
-el.querySelectorAll(".o").forEach(x=>x.onclick=()=>{const bs=el.querySelectorAll(".o");bs.forEach((y,k)=>{y.onclick=null;if(op[k].ok)y.classList.add("ok")});if(!op[+x.dataset.k].ok)x.classList.add("bad");else u++;el.insertAdjacentHTML("beforeend","<p class='ms' id='bt'>دور الروبوت 🤖 بيفكر...</p>");setTimeout(()=>{const bo=Math.random()<acc;if(bo)c++;$("#bt").textContent="الروبوت جاوب "+(bo?"صح ✅":"غلط ❌");i++;setTimeout(ask,1000)},1000)})};ask()}},
+el.querySelectorAll(".o").forEach(x=>x.onclick=()=>{const bs=el.querySelectorAll(".o");bs.forEach((y,k)=>{y.onclick=null;if(op[k].ok)y.classList.add("ok")});if(!op[+x.dataset.k].ok)x.classList.add("bad");else u++;el.insertAdjacentHTML("beforeend","<p class='ms' id='bt'>دور الروبوت 🤖 بيفكر...</p>");setTimeout(()=>{const bo=Math.random()<acc;if(bo)c++;const bt=$("#bt");if(bt)bt.textContent="الروبوت جاوب "+(bo?"صح ✅":"غلط ❌");i++;setTimeout(ask,1000)},1000)})};ask()}},
 {id:"gn",desc:"رقم سري من 1 لـ100، خمّن إنت والروبوت.",ic:"#F0DFC0",n:"خمّن الرقم",e:"🔢",d:"سهل",p:"دور ليك ودور للروبوت",r:[["الفكرة","فيه رقم سري بين 1 و100. إنت والروبوت بتخمّنوا نفس الرقم."],["إزاي تبدأ","اكتب تخمينك واضغط «خمّن»، وبعدك الروبوت بيخمّن. الاتنين بتشوفوا «أكبر» أو «أصغر»."],["إزاي تكسب","اللي يجيب الرقم الأول يكسب."],["النقاط","اللي يوصل بتخمينات أقل هو الأشطر."],["مثال","خمّنت 50 والرد «أكبر»، الروبوت خمّن 80 والرد «أصغر»، يبقى الرقم بينهم."],["العقوبة","اللي يخسر يحكي نكتة 😄"]],play:function gn(el,lv){const n=1+Math.random()*100|0;let l=1,h=100,log=[],busy=false;
 const hn=v=>v<n?"أكبر ⬆️":"أصغر ⬇️",up=v=>{if(v<n)l=Math.max(l,v+1);else h=Math.min(h,v-1)};
 const end=m=>{NGU.end2(el,m,"الرقم كان "+n,function(){gn(el,lv)});done(m.startsWith("كسبت"))};
@@ -867,9 +867,9 @@ const res=w=>{busy=true;const[a,b]=sel;setTimeout(()=>{if(cs[a].e===cs[b].e){cs[
 const bot=()=>{busy=true;draw("دور الروبوت 🤖 بيفكر...");setTimeout(()=>{sel=pick();sel.forEach(i=>seen.add(i));draw("الروبوت قلب كارتين");res("b")},900)};draw()}},
 {id:"rq",ram:1,n:"مسابقة رمضان",e:"🌙",d:"سهل",p:"دور ليك ودور للروبوت",r:[["الفكرة","5 أسئلة عن رمضان مناسبة للعيلة كلها. في كل سؤال إنت بتجاوب الأول، وبعدك الروبوت بيجاوب. دور ليك ودور له."],["إزاي تبدأ","اقرا السؤال واختار إجابة من الاختيارات."],["إزاي تكسب","اللي يجاوب صح أكتر يكسب."],["النقاط","كل إجابة صح = نقطة."],["مثال","السؤال: الوجبة قبل الفجر اسمها إيه؟ دوس على «السحور» تاخد نقطة."],["العقوبة","اللي يخسر يحكي نكتة 😄"]],play:function rq(el,lv){const Q=[["الشهر اللي بنصوم فيه اسمه إيه؟",["رمضان","شعبان","محرم","ذو الحجة"],0],["الوجبة اللي بنفطر بيها بعد المغرب اسمها إيه؟",["الإفطار","السحور","الغداء","العشاء"],0],["الوجبة اللي بناكلها قبل الفجر اسمها إيه؟",["السحور","الإفطار","الغداء","العشاء"],0],["مين اللي كان بينادي على الناس للسحور في الشوارع؟",["المسحراتي","الحارس","ساعي البريد","البقال"],0],["الفانوس الرمضاني بيتعمل عادةً من إيه؟",["صاج وزجاج ملون","ورق بس","خشب بس","طوب"],0],["العيد اللي بييجي بعد رمضان اسمه إيه؟",["عيد الفطر","عيد الأضحى","شم النسيم","المولد النبوي"],0],["من الحلويات الشعبية في رمضان القطايف وإيه؟",["الكنافة","التورتة","الآيس كريم","الشيكولاتة"],0],["شهر رمضان بيبقى كام يوم؟",["29 أو 30 يوم","15 يوم","40 يوم","7 أيام"],0]];
 const qs=Q.slice().sort(()=>Math.random()-.5).slice(0,5),acc={easy:.4,medium:.7,hard:.95}[lv];let i=0,u=0,c=0;
-const ask=()=>{if(i>=5){done(u>c);NGU.spEnd(el,u,c,function(){rq(el,lv)})}
+const ask=()=>{if(i>=5){done(u>c);return NGU.spEnd(el,u,c,function(){rq(el,lv)})}
 const [q,o,a]=qs[i],op=o.map((t,k)=>({t,ok:k===a})).sort(()=>Math.random()-.5);el.innerHTML="<p class='ms'>سؤال "+(i+1)+" من 5 · أنت "+u+" · الروبوت "+c+"</p><h2>"+q+"</h2>"+op.map((x,k)=>"<button class='b o' data-k='"+k+"'>"+x.t+"</button>").join("");
-el.querySelectorAll(".o").forEach(x=>x.onclick=()=>{const bs=el.querySelectorAll(".o");bs.forEach((y,k)=>{y.onclick=null;if(op[k].ok)y.classList.add("ok")});if(!op[+x.dataset.k].ok)x.classList.add("bad");else u++;el.insertAdjacentHTML("beforeend","<p class='ms' id='bt'>دور الروبوت 🤖 بيفكر...</p>");setTimeout(()=>{const bo=Math.random()<acc;if(bo)c++;$("#bt").textContent="الروبوت جاوب "+(bo?"صح ✅":"غلط ❌");i++;setTimeout(ask,1000)},1000)})};ask()}}
+el.querySelectorAll(".o").forEach(x=>x.onclick=()=>{const bs=el.querySelectorAll(".o");bs.forEach((y,k)=>{y.onclick=null;if(op[k].ok)y.classList.add("ok")});if(!op[+x.dataset.k].ok)x.classList.add("bad");else u++;el.insertAdjacentHTML("beforeend","<p class='ms' id='bt'>دور الروبوت 🤖 بيفكر...</p>");setTimeout(()=>{const bo=Math.random()<acc;if(bo)c++;const bt=$("#bt");if(bt)bt.textContent="الروبوت جاوب "+(bo?"صح ✅":"غلط ❌");i++;setTimeout(ask,1000)},1000)})};ask()}}
 ];
 const DAY=Math.floor(Date.now()/864e5);
 const CH=["اكسب 3 جولات ورا بعض","العب لعبة من الترند","جرّب لعبة مع الروبوت الصعب","اجمع شلتك وخلّصوا جولة كاملة","جرّب لعبة جديدة لسه ما لعبتهاش"];
@@ -1481,7 +1481,7 @@ function avHTML(u){var a=(u&&u.av)?String(u.av):"";if(!/[\u{1F000}-\u{1FAFF}\u{2
 const EMOSET=["😎","🦁","🐪","🌙","⚽","🎮","🦊","👑","🔥","❤️","🎲","🏆","🎯","🍀","🌟","😜","💪","🥳","🐱","🤖","🎤","🧿","🥇","✨"];
 function emoGrid(id,sel){return "<div class='onb-grid' id='"+id+"' role='radiogroup' aria-label='إيموجي سريع'>"+EMOSET.map(e=>"<button type='button' role='radio' aria-checked='"+(e===sel)+"' data-e='"+e+"' class='"+(e===sel?"on":"")+"'>"+e+"</button>").join("")+"</div>"}
 let LGC=null;
-const LG_MARKUP="\n<div class=\"stage\">\n  <div class=\"hero rise\" style=\"--d:.15s\">\n    <div class=\"avatarWrap\">\n      <div class=\"avatar\"><img class=\"avaEmoji\" data-emj=\"1f60e\" alt=\"\"><img class=\"avaImg\" alt=\"\"><span class=\"avaTxt\" style=\"display:none\"></span></div>\n    </div>\n    <h1><img data-emj=\"1f44b\" alt=\"\"> أهلاً بيك</h1>\n    <p class=\"sub\">اكتب اسمك واختار صورتك، ونبدأ اللعب على طول</p>\n  </div>\n  <div class=\"nameDivider rise\" style=\"--d:.24s\"></div>\n  <div class=\"stack\">\n    <input class=\"cap field rise\" id=\"nameIn\" style=\"--d:.30s\" type=\"text\" placeholder=\"اسمك إيه؟\" maxlength=\"24\">\n    <button class=\"cap btn rise\" style=\"--d:.40s\" id=\"photoBtn\"><img class=\"ic\" data-emj=\"1f4f7\" alt=\"\"><span class=\"btnLabel\">صورة من الجهاز</span></button>\n    <button class=\"cap btn rise\" style=\"--d:.50s\" id=\"emojiBtn\"><img class=\"ic\" data-emj=\"1f600\" alt=\"\"><span class=\"btnLabel\">اختار&nbsp;إيموجي</span></button>\n    <button class=\"cap btn rise\" style=\"--d:.58s\" id=\"bgBtn\"><span class=\"bgBtnDot\" id=\"bgBtnDot\"></span><span class=\"btnLabel\">اختار خلفية الإيموجي</span></button>\n    <button class=\"cap cta rise\" style=\"--d:.66s\" id=\"goBtn\"><img class=\"ic\" data-emj=\"1f389\" alt=\"\"><span class=\"btnLabel\">يلا نلعب</span></button>\n  </div>\n  <div class=\"info rise\" style=\"--d:.72s\"><img data-emj=\"1f3b2\" alt=\"\"> ٢٥٠٠ لعبة · من غير نت · أوض مع صحابك</div>\n  <p class=\"note rise\" style=\"--d:.74s\">تقدر تغيّر اسمك وصورتك بعدين من الإعدادات</p>\n  <div class=\"toast\" id=\"lgToast\"></div>\n  <input type=\"file\" id=\"filePick\" accept=\"image/*\" hidden>\n  <div class=\"emojiScrim\" id=\"emojiScrim\"></div>\n  <section class=\"emojiPage\" id=\"emojiPage\" aria-hidden=\"true\">\n    <div class=\"emojiHandle\" id=\"emojiHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"emojiBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار إيموجي</div><div class=\"emojiSub\">دوس على اللي يعجبك</div></div>\n    </div>\n    <div class=\"catBar\" id=\"catBar\"></div><div class=\"emojiType\"><input id=\"lgEmoIn\" maxlength=\"8\" placeholder=\"أو اكتب أو الصق أي إيموجي\" autocomplete=\"off\" spellcheck=\"false\"></div>\n    <div class=\"emojiGrid\" id=\"emojiGrid\"></div>\n  </section>\n  <section class=\"bgPage\" id=\"bgPage\" aria-hidden=\"true\">\n    <div class=\"bgHandle\" id=\"bgHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"bgBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار الخلفية</div><div class=\"emojiSub\">دوس على اللون اللي يعجبك</div></div>\n    </div>\n    <div class=\"bgGrid\">\n      <button type=\"button\" class=\"bgOpt sel\" data-bg=\"linear-gradient(145deg,#FFE08A,#F2B632)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFE08A,#F2B632)\"></span>دهبي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#7EE0C3,#2FBF9B)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#7EE0C3,#2FBF9B)\"></span>نعناعي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#B7A6FF,#7C5CFF)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#B7A6FF,#7C5CFF)\"></span>موف</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#8ED8FF,#3D8BFF)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#8ED8FF,#3D8BFF)\"></span>أزرق</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFB3D9,#FF6FAE)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFB3D9,#FF6FAE)\"></span>وردي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FF8A7A,#E63946)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FF8A7A,#E63946)\"></span>أحمر</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFC46B,#FF7B33)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFC46B,#FF7B33)\"></span>برتقالي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#A8E063,#2E9E4F)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#A8E063,#2E9E4F)\"></span>أخضر</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#A0F0ED,#19B5C9)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#A0F0ED,#19B5C9)\"></span>سماوي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#7B5CFF,#3D1E9E)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#7B5CFF,#3D1E9E)\"></span>بنفسجي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#3A3A3A,#1C1C1C)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#3A3A3A,#1C1C1C)\"></span>أسود</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFFFFF,#EDE8DA)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFFFFF,#EDE8DA)\"></span>أبيض</button>\n      <button type=\"button\" class=\"bgOpt\" id=\"bgCustomOpt\"><span class=\"bgDot custom\"></span>لون من عندك</button>\n    </div>\n  </section>\n\n  <section class=\"bgPage colorPage\" id=\"colorPage\" aria-hidden=\"true\">\n    <div class=\"bgHandle\" id=\"colorHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"colorBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار لونك</div><div class=\"emojiSub\">حرّك صباعك على الدايرة</div></div>\n    </div>\n    <div class=\"colorBody\">\n      <div class=\"colorPreview\" id=\"colorPreview\"><img id=\"colorPreviewImg\" alt=\"\"></div>\n      <div class=\"wheelWrap\"><canvas id=\"colorWheel\" width=\"448\" height=\"448\"></canvas><div class=\"wheelDot\" id=\"wheelDot\"></div></div>\n      <div class=\"lightRow\"><label>درجة اللون</label><input type=\"range\" id=\"lightRange\" min=\"22\" max=\"80\" value=\"55\"></div>\n      <button type=\"button\" class=\"colorDone\" id=\"colorDone\">تمام، ده لوني</button>\n    </div>\n  </section>\n\n  <section class=\"cropPage\" id=\"cropPage\" aria-hidden=\"true\">\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"cropBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">قص صورتك</div><div class=\"emojiSub\">حرّكها بصباعك وكبّرها زي ما تحب</div></div>\n    </div>\n    <div class=\"cropBody\">\n      <div class=\"cropHint\">اللي جوه الدايرة هو اللي هيظهر في صورتك</div>\n      <div class=\"cropStage\" id=\"cropStage\">\n        <canvas id=\"cropCanvas\" width=\"604\" height=\"604\"></canvas>\n        <div class=\"cropMask\"></div><div class=\"cropRing\"></div>\n      </div>\n      <div class=\"cropTools\">\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropChange\"><img class=\"ic\" data-emj=\"1f4f7\" alt=\"\"><span class=\"btnLabel\">غيّرها</span></button>\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropFlip\"><img class=\"ic\" data-emj=\"2194-fe0f\" alt=\"\"><span class=\"btnLabel\">اعكس</span></button>\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropRotate\"><img class=\"ic\" data-emj=\"1f504\" alt=\"\"><span class=\"btnLabel\">دوّر</span></button>\n      </div>\n      <div class=\"cropSliders\">\n        <div class=\"cropSlider\" aria-label=\"التكبير والتصغير\"><span class=\"zoomEnd\">تكبير</span><input id=\"cropZoom\" type=\"range\" min=\"100\" max=\"400\" value=\"100\" aria-label=\"يمين تكبير وشمال تصغير\"><span class=\"zoomEnd\">تصغير</span></div>\n      </div>\n      <div class=\"cropActions\">\n        <button type=\"button\" class=\"cropCancel\" id=\"cropCancel\">إلغاء</button>\n        <button type=\"button\" class=\"cropDone\" id=\"cropDone\">تمام، دي صورتي</button>\n      </div>\n    </div>\n  </section>\n</div>\n";
+const LG_MARKUP="\n<div class=\"stage\">\n  <div class=\"hero rise\" style=\"--d:.15s\">\n    <div class=\"avatarWrap\">\n      <div class=\"avatar\"><img class=\"avaEmoji\" data-emj=\"1f60e\" alt=\"\"><img class=\"avaImg\" alt=\"\"><span class=\"avaTxt\" style=\"display:none\"></span></div>\n    </div>\n    <h1><img data-emj=\"1f44b\" alt=\"\"> أهلاً بيك</h1>\n    <p class=\"sub\">اكتب اسمك واختار صورتك، ونبدأ اللعب على طول</p>\n  </div>\n  <div class=\"nameDivider rise\" style=\"--d:.24s\"></div>\n  <div class=\"stack\">\n    <input class=\"cap field rise\" id=\"nameIn\" style=\"--d:.30s\" type=\"text\" placeholder=\"اسمك إيه؟\" maxlength=\"24\">\n    <button class=\"cap btn rise\" style=\"--d:.40s\" id=\"photoBtn\"><img class=\"ic\" data-emj=\"1f4f7\" alt=\"\"><span class=\"btnLabel\">صورة من الجهاز</span></button>\n    <button class=\"cap btn rise\" style=\"--d:.50s\" id=\"emojiBtn\"><img class=\"ic\" data-emj=\"1f600\" alt=\"\"><span class=\"btnLabel\">اختار&nbsp;إيموجي</span></button>\n    <button class=\"cap btn rise\" style=\"--d:.58s\" id=\"bgBtn\"><span class=\"bgBtnDot\" id=\"bgBtnDot\"></span><span class=\"btnLabel\">اختار خلفية الإيموجي</span></button>\n    <button class=\"cap cta rise\" style=\"--d:.66s\" id=\"goBtn\"><img class=\"ic\" data-emj=\"1f389\" alt=\"\"><span class=\"btnLabel\">يلا نلعب</span></button>\n  </div>\n  <div class=\"info rise\" style=\"--d:.72s\"><img data-emj=\"1f3b2\" alt=\"\"> <span data-gcount>٢٥٠٠</span> لعبة · من غير نت · أوض مع صحابك</div>\n  <p class=\"note rise\" style=\"--d:.74s\">تقدر تغيّر اسمك وصورتك بعدين من الإعدادات</p>\n  <div class=\"toast\" id=\"lgToast\"></div>\n  <input type=\"file\" id=\"filePick\" accept=\"image/*\" hidden>\n  <div class=\"emojiScrim\" id=\"emojiScrim\"></div>\n  <section class=\"emojiPage\" id=\"emojiPage\" aria-hidden=\"true\">\n    <div class=\"emojiHandle\" id=\"emojiHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"emojiBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار إيموجي</div><div class=\"emojiSub\">دوس على اللي يعجبك</div></div>\n    </div>\n    <div class=\"catBar\" id=\"catBar\"></div><div class=\"emojiType\"><input id=\"lgEmoIn\" maxlength=\"8\" placeholder=\"أو اكتب أو الصق أي إيموجي\" autocomplete=\"off\" spellcheck=\"false\"></div>\n    <div class=\"emojiGrid\" id=\"emojiGrid\"></div>\n  </section>\n  <section class=\"bgPage\" id=\"bgPage\" aria-hidden=\"true\">\n    <div class=\"bgHandle\" id=\"bgHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"bgBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار الخلفية</div><div class=\"emojiSub\">دوس على اللون اللي يعجبك</div></div>\n    </div>\n    <div class=\"bgGrid\">\n      <button type=\"button\" class=\"bgOpt sel\" data-bg=\"linear-gradient(145deg,#FFE08A,#F2B632)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFE08A,#F2B632)\"></span>دهبي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#7EE0C3,#2FBF9B)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#7EE0C3,#2FBF9B)\"></span>نعناعي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#B7A6FF,#7C5CFF)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#B7A6FF,#7C5CFF)\"></span>موف</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#8ED8FF,#3D8BFF)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#8ED8FF,#3D8BFF)\"></span>أزرق</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFB3D9,#FF6FAE)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFB3D9,#FF6FAE)\"></span>وردي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FF8A7A,#E63946)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FF8A7A,#E63946)\"></span>أحمر</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFC46B,#FF7B33)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFC46B,#FF7B33)\"></span>برتقالي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#A8E063,#2E9E4F)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#A8E063,#2E9E4F)\"></span>أخضر</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#A0F0ED,#19B5C9)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#A0F0ED,#19B5C9)\"></span>سماوي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#7B5CFF,#3D1E9E)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#7B5CFF,#3D1E9E)\"></span>بنفسجي</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#3A3A3A,#1C1C1C)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#3A3A3A,#1C1C1C)\"></span>أسود</button>\n      <button type=\"button\" class=\"bgOpt\" data-bg=\"linear-gradient(145deg,#FFFFFF,#EDE8DA)\"><span class=\"bgDot\" style=\"background:linear-gradient(145deg,#FFFFFF,#EDE8DA)\"></span>أبيض</button>\n      <button type=\"button\" class=\"bgOpt\" id=\"bgCustomOpt\"><span class=\"bgDot custom\"></span>لون من عندك</button>\n    </div>\n  </section>\n\n  <section class=\"bgPage colorPage\" id=\"colorPage\" aria-hidden=\"true\">\n    <div class=\"bgHandle\" id=\"colorHandle\" aria-label=\"اسحب لفوق أو لتحت\"></div>\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"colorBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">اختار لونك</div><div class=\"emojiSub\">حرّك صباعك على الدايرة</div></div>\n    </div>\n    <div class=\"colorBody\">\n      <div class=\"colorPreview\" id=\"colorPreview\"><img id=\"colorPreviewImg\" alt=\"\"></div>\n      <div class=\"wheelWrap\"><canvas id=\"colorWheel\" width=\"448\" height=\"448\"></canvas><div class=\"wheelDot\" id=\"wheelDot\"></div></div>\n      <div class=\"lightRow\"><label>درجة اللون</label><input type=\"range\" id=\"lightRange\" min=\"22\" max=\"80\" value=\"55\"></div>\n      <button type=\"button\" class=\"colorDone\" id=\"colorDone\">تمام، ده لوني</button>\n    </div>\n  </section>\n\n  <section class=\"cropPage\" id=\"cropPage\" aria-hidden=\"true\">\n    <div class=\"emojiHead\">\n      <button class=\"emojiBack\" id=\"cropBack\" aria-label=\"ارجع\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5l7 7-7 7\"/></svg></button>\n      <div><div class=\"emojiTitle\">قص صورتك</div><div class=\"emojiSub\">حرّكها بصباعك وكبّرها زي ما تحب</div></div>\n    </div>\n    <div class=\"cropBody\">\n      <div class=\"cropHint\">اللي جوه الدايرة هو اللي هيظهر في صورتك</div>\n      <div class=\"cropStage\" id=\"cropStage\">\n        <canvas id=\"cropCanvas\" width=\"604\" height=\"604\"></canvas>\n        <div class=\"cropMask\"></div><div class=\"cropRing\"></div>\n      </div>\n      <div class=\"cropTools\">\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropChange\"><img class=\"ic\" data-emj=\"1f4f7\" alt=\"\"><span class=\"btnLabel\">غيّرها</span></button>\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropFlip\"><img class=\"ic\" data-emj=\"2194-fe0f\" alt=\"\"><span class=\"btnLabel\">اعكس</span></button>\n        <button type=\"button\" class=\"cap btn cropTool\" id=\"cropRotate\"><img class=\"ic\" data-emj=\"1f504\" alt=\"\"><span class=\"btnLabel\">دوّر</span></button>\n      </div>\n      <div class=\"cropSliders\">\n        <div class=\"cropSlider\" aria-label=\"التكبير والتصغير\"><span class=\"zoomEnd\">تكبير</span><input id=\"cropZoom\" type=\"range\" min=\"100\" max=\"400\" value=\"100\" aria-label=\"يمين تكبير وشمال تصغير\"><span class=\"zoomEnd\">تصغير</span></div>\n      </div>\n      <div class=\"cropActions\">\n        <button type=\"button\" class=\"cropCancel\" id=\"cropCancel\">إلغاء</button>\n        <button type=\"button\" class=\"cropDone\" id=\"cropDone\">تمام، دي صورتي</button>\n      </div>\n    </div>\n  </section>\n</div>\n";
 function buildLogin(){const el=document.createElement("div");el.id="lg";el.setAttribute("role","dialog");el.setAttribute("aria-label","تسجيل الدخول");el.innerHTML=LG_MARKUP;document.body.append(el);return el}
 function initLogin(el){
 
@@ -1778,7 +1778,7 @@ function showSplash(cb){
       "<div class='logo'><img alt='' src='"+logo+"'></div>"+
     "</div></div>"+
     "<h1>ألفين <span>٥٠٠</span></h1>"+
-    "<div class='count'>٢٥٠٠ لعبة تسلية</div>"+
+    "<div class='count'><span data-gcount>٢٥٠٠</span> لعبة تسلية</div>"+
     "<p class='info'>مع صحابك على موبايل واحد أو لوحدك ضد الروبوت، أو في أوضة مع صحابك البعاد — ومن غير نت.</p>"+
     "<div class='bar'><i></i></div>"+
   "</div>"+
@@ -1995,12 +1995,14 @@ function rmStat(){
   if(R.up===0)return "بيتصل…";
   return "متصل • "+R.ps.length+" لاعبين في الغرفة";
 }
+function rmEsc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rmId(x){x=String(x==null?"":x);return /^[A-Za-z0-9_-]{1,32}$/.test(x)?x:""}
 function rmPsHTML(play){
   if(!R.ps.length)return "<span class='rmp'>لحد دلوقتي لوحدك</span>";
   return R.ps.map(function(p,ix){
     var s=R.sc[p.id]||0,on=(play&&ix===R.turn);
-    var inner=(p.e||"\uD83D\uDE42")+" <b>"+p.n+"</b>"+(play?" <i>"+s+"</i>":"")+(p.h?" \uD83D\uDC51":"");
-    if(play&&R.host)return "<button class='rmp"+(on?" on":"")+"' data-p='"+p.id+"'>"+inner+"</button>";
+    var inner=rmEsc(p.e||"\uD83D\uDE42")+" <b>"+rmEsc(p.n)+"</b>"+(play?" <i>"+rmEsc(s)+"</i>":"")+(p.h?" \uD83D\uDC51":"");
+    if(play&&R.host)return "<button class='rmp"+(on?" on":"")+"' data-p='"+rmId(p.id)+"'>"+inner+"</button>";
     return "<span class='rmp"+(on?" on":"")+(p.h?" host":"")+"'>"+inner+"</span>";
   }).join("");
 }
@@ -3660,6 +3662,21 @@ html body .xrail{background:transparent!important;border-inline-start:0!importan
 html body .xic{background:var(--cap-ico-bg)!important;border:0!important}
 html body .xic svg{stroke:#1B1740!important}
 </style>
+<script>
+/* عدّاد الألعاب محسوب من القائمة نفسها بدل رقم ثابت */
+(function(){
+  function upd(){
+    try{
+      var n=(window.G?G.length:0)+((window.DG&&DG.length)?DG.length*6:0);
+      if(!n)return;
+      var txt=n.toLocaleString('ar-EG');
+      document.querySelectorAll('[data-gcount]').forEach(function(e){e.textContent=txt});
+    }catch(e){}
+  }
+  setTimeout(upd,1500);setTimeout(upd,2600);setTimeout(upd,4000);
+  document.addEventListener('DOMContentLoaded',function(){setTimeout(upd,2000)});
+})();
+</script>
 
 <script>
 (function(){
@@ -4745,8 +4762,8 @@ G.wheel={n:"عجلة الحظ",e:"🎡",d:"سهل",p:"من ٢ لـ ١٠ لاعب
   var i=0,ROUNDS=6;
   function round(){
     if(i>=ROUNDS) return win(el,"🎡","خلصتوا "+ROUNDS+" لفات","",function(){G.wheel.play(el,g)});
-    U.shell(el,"<div class='ngcard'><div class='s'>لفة "+(i+1)+" من "+ROUNDS+"</div><div class='t' id='sl'>🎡</div></div><div class='ngbtn'><button id='sp'>لف العجلة</button></div>");
-    el.querySelector('#sp').onclick=function(){
+    U.shell(el,"<div class='ngcard'><div class='s'>لفة "+(i+1)+" من "+ROUNDS+"</div><div class='t' id='sl'>🎡</div></div><div class='ngbtn'><button id='spin'>لف العجلة</button></div>");
+    el.querySelector('#spin').onclick=function(){
       var n=0,sl=el.querySelector('#sl');
       var iv=setInterval(function(){sl.textContent="🎡 "+U.pick(T);if(++n>10){clearInterval(iv);
         var t=U.pick(T);
@@ -4888,6 +4905,20 @@ G.million={n:"من سيربح المليون",e:"💰",d:"صعب",p:"من ١ ل�
 var U=window.NGU, G=window.NG=window.NG||{};
 var AR="ابتثجحخدذرزسشصضطظعغفقكلمنهوي";
 function win(el,big,t,s,again){ U.result(el,{big:big,title:t,sub:s,again:again}); try{done(true)}catch(e){} }
+
+/* منتقي الفريقين — كان بينادي teams() وهي غير معرّفة */
+function teams(el,cb){
+  var d=["الفريق الأحمر","الفريق الأزرق"];
+  U.shell(el,"<div class='ngcard'><div class='s'>اسمين الفريقين</div>"+
+    "<input class='ngin' id='tm1' value='"+U.esc(d[0])+"' maxlength='18' style='height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 14px;margin:6px 0;width:100%'>"+
+    "<input class='ngin' id='tm2' value='"+U.esc(d[1])+"' maxlength='18' style='height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 14px;margin:6px 0;width:100%'>"+
+    "</div><div class='ngbtn'><button id='tgo'>يلا بينا</button></div>");
+  el.querySelector('#tgo').onclick=function(){
+    var a=(el.querySelector('#tm1').value||'').trim().slice(0,18)||d[0];
+    var b=(el.querySelector('#tm2').value||'').trim().slice(0,18)||d[1];
+    cb([a,b]);
+  };
+}
 
 /* ١) أكتيفيتي — ٣ جولات: شرح / تمثيل / رسم */
 G.activity={n:"أكتيفيتي",e:"🎭",d:"متوسط",p:"من ٤ لـ ١٠ لاعبين",play:function(el,g){
@@ -5360,17 +5391,19 @@ G.karom={n:"كاروم",e:"🎯",d:"متوسط",p:"من 2 لـ 4 لاعبين",p
 
 /* ٧) شطرنج — محرك بسيط (بوت بمستوى مبتدئ) */
 G.chess={n:"شطرنج",e:"♟️",d:"صعب",p:"من 2 لاعبين",play:function(el,g){
-  var B=["♜♞♝♛♚♝♞♜","♟♟♟♟♟♟♟♟","........","........","........","........","♙♙♙♙♙♙♙♙","♖♘♗♕♔♗♘♖"].map(function(r){return r.split("")});
+  var B=["rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"].map(function(r){return r.split("")});
+  var GL={r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟",R:"♖",N:"♘",B:"♗",Q:"♕",K:"♔",P:"♙"};
   var sel=null,msg="";
   function val(p){return {p:1,n:3,b:3,r:5,q:9,k:100}[p.toLowerCase()]||0}
   function isWhite(p){return p!=="."&&p===p.toUpperCase()}
   function draw(){
-    var html="<div class='ngcard'><div class='s'>"+(msg||"إنت الأبيض — اختار قطعة")+"</div></div><div class='ngchips'>";
+    var html="<div class='ngcard'><div class='s'>"+(msg||"إنت الأبيض — اختار قطعة")+"</div>"+
+      "<div style='display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;max-width:340px;margin:8px auto'>";
     for(var i=0;i<8;i++)for(var j=0;j<8;j++){
       var p=B[i][j];
-      html+="<button data-i='"+i+"' data-j='"+j+"' style='width:38px;height:38px;padding:0;"+(sel&&sel.i===i&&sel.j===j?"background:var(--pill);":"")+"'>"+(p==="."?"·":p)+"</button>";
+      html+="<button data-i='"+i+"' data-j='"+j+"' style='width:100%;aspect-ratio:1;padding:0;min-width:0;"+(sel&&sel.i===i&&sel.j===j?"background:var(--pill);":"")+"'>"+(p==="."?"·":(GL[p]||p))+"</button>";
     }
-    U.shell(el,html+"</div>");
+    U.shell(el,html+"</div></div>");
     el.querySelectorAll('button[data-i]').forEach(function(b){b.onclick=function(){
       var i=+b.dataset.i,j=+b.dataset.j,p=B[i][j];
       if(sel){
@@ -5620,7 +5653,7 @@ G.rami={n:"رامي",e:"🃏",d:"صعب",p:"لاعب ضد الروبوت",play:f
   for(var i=0;i<14;i++){me.push(deck.pop());bot.push(deck.pop())}
   pile.push(deck.pop());
 
-  function topPile(){return pile[pile.length-1]}
+  function topPile(){ if(!pile.length&&deck.length) pile.push(deck.pop()); return pile[pile.length-1] }
   function drawFromDeck(){ if(!deck.length)return null; return deck.pop() }
   function sortHand(h){
     return h.slice().sort(function(a,b){
@@ -5786,7 +5819,7 @@ G.conkan={n:"كونكان",e:"🃏",d:"صعب",p:"لاعب ضد الروبوت",
   for(var i=0;i<13;i++){me.push(deck.pop());bot.push(deck.pop())}
   pile.push(deck.pop());
 
-  function topPile(){return pile[pile.length-1]}
+  function topPile(){ if(!pile.length&&deck.length) pile.push(deck.pop()); return pile[pile.length-1] }
   function drawFromDeck(){ if(!deck.length)return null; return deck.pop() }
   function sortHand(h){
     return h.slice().sort(function(a,b){
@@ -6847,6 +6880,7 @@ G.grid={n:"شبكة الحروف",e:"🔠",d:"متوسط",p:"لاعب واحد",
 
 /* ===== ألعاب راجعة بعد باتش النتيجة ===== */
 G.asma={n:"أسماء حيوان نبات",e:"📝",d:"متوسط",p:"من ٢ لـ ٨ لاعبين",play:function(el,g){
+  var AR="ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
   var CATS=["اسم","حيوان","نبات","جماد","بلاد","أكلة"];
   var letter=AR[Math.random()*AR.length|0],rows={},i=0,ROUNDS=3;
   function round(){
@@ -7121,14 +7155,14 @@ var G7=[
  {g:"إيد على الودن",o:["اسمع","اتكلم","بص","اجري"]}
 ];
 G.signmean={n:"إشارة ومعنى",e:"✋",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",play:function(el,g){
-  var n=pcN(), sc=[], t=0, i=0, picks=[], p=0;
+  var n=pcN(), sc=[], t=0, i=0, picks=[], p=0, guessing=false;
   for(var k=0;k<n;k++)sc.push(0);
   function draw(){
     var q=G7[i%G7.length];
-    if(picks.length===0){
+    if(!guessing){
       shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" يعمل الإشارة</p><p class='b1r'>"+U.esc(q.g)+"</p>"+
         "<p class='b1m'>غطّي الشاشة، اعمل الإشارة بإيدك من غير كلام</p><button class='b1go' id='go'>عملتها · ابدأ التخمين</button>");
-      el.querySelector('#go').onclick=function(){ p=0; draw() };
+      el.querySelector('#go').onclick=function(){ guessing=true; p=0; picks=[]; draw() };
       return;
     }
     if(p===0&&picks.length===0){ /* unreachable */ }
@@ -7147,7 +7181,7 @@ G.signmean={n:"إشارة ومعنى",e:"✋",d:"متوسط",p:"من ٣ لـ ١�
         var truth=+b.dataset.t, got=0;
         picks.forEach(function(v,ix){ var who=(t+1+ix)%n; if(v===truth){ sc[who]++; got++ } });
         if(got>=(n-1)/2) sc[t]++;
-        picks=[]; i++; t=nt(t,n); draw();
+        picks=[]; guessing=false; i++; t=nt(t,n); draw();
       }});
     }
   }
@@ -7667,8 +7701,8 @@ G.song={n:"أغنية فيها كلمة",e:"🎵",d:"متوسط",p:"من ٣ لـ
     left=15;
     shell(el,bar(sc,t)+"<p class='b1t'>"+pname(t)+" · <b>"+ar(left)+"</b></p><p class='b1r'>غنّي مقطع فيه كلمة «"+U.esc(G25[round%G25.length])+"»</p>"+
       "<div class='b1row'><button class='b1go' id='ok'>غنّى</button><button class='b1stop' id='no'>عطّل · خرج</button></div>");
-    el.querySelector('#ok').onclick=function(){ clearInterval(iv); iv=null; t=next() };
-    el.querySelector('#no').onclick=function(){ clearInterval(iv); iv=null; out.push(t); t=next() };
+    el.querySelector('#ok').onclick=function(){ clearInterval(iv); iv=null; t=next(); draw() };
+    el.querySelector('#no').onclick=function(){ clearInterval(iv); iv=null; out.push(t); t=next(); draw() };
     function next(){ var k=t; for(var c=0;c<n;c++){ k=(k+1)%n; if(out.indexOf(k)<0)return k } return t }
     clearInterval(iv); iv=setInterval(function(){ left--; var b=el.querySelector('.b1t b'); if(b)b.textContent=ar(Math.max(0,left)); if(left<=0){clearInterval(iv);iv=null; var no=el.querySelector('#no'); if(no)no.click()} },1000);
   }
@@ -8969,7 +9003,7 @@ G.notme={n:"مش أنا",e:"🚫",d:"متوسط",p:"من ٣ لـ ١٢ لاعب",
 
 /* ٧٧) أرقام متبعترة */
 G.scatter={n:"أرقام متبعترة",e:"🔢",d:"سهل",p:"من ٢ لـ ١٢ لاعب",play:function(el,g){
-  var n=pcN(), times=mk(n), t=0, tries=0, next=1, started=0, pen=0, cells=[];
+  var n=pcN(), times=mk(n), t=0, tries=0, rounds=0, next=1, started=0, pen=0, cells=[];
   function draw(){
     if(!cells.length){
       cells=[]; for(var k=1;k<=12;k++)cells.push(k);
@@ -8986,8 +9020,8 @@ G.scatter={n:"أرقام متبعترة",e:"🔢",d:"سهل",p:"من ٢ لـ ١�
       if(next>12){
         var secs=Math.round((Date.now()-started)/1000)+pen;
         times[t]+=secs; tries++; cells=[];
-        if(tries>=3){ tries=0; t=nt(t,n) }
-        if(t>=n&&tries===0&&times.every(function(x){return x>0})){
+        if(tries>=3){ tries=0; rounds++; t=nt(t,n) }
+        if(rounds>=n&&times.every(function(x){return x>0})){
           var best=0; times.forEach(function(x,k){ if(x&&x<times[best])best=k });
           return U.result(el,{title:pname(best)+" أسرع",sub:"أقل مجموع وقت",score:times.map(function(x,k){return{l:pname(k),v:x}}),again:function(){G.scatter.play(el,g)}});
         }
@@ -10217,7 +10251,7 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
         if(!inside(nr,nc))break;
         var t=b[idx(nr,nc)];
         if(t!==0)break;
-        out.push({to:idx(nr,nc),cap:null});
+        out.push({from:i,to:idx(nr,nc),cap:null});
         if(!isKing(v))break;
       }
     });
@@ -10239,7 +10273,7 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
             if(victim||t*v>0)break;
             victim=idx(nr,nc);
           }else if(victim){
-            out.push({to:idx(nr,nc),cap:victim});
+            out.push({from:i,to:idx(nr,nc),cap:victim});
           }
           s++;
         }
@@ -10247,7 +10281,7 @@ G.dama={n:"ضامة",e:"⚫",d:"صعب",p:"من ٢ لاعبين",play:function(e
         var mr=r+d[0], mc=c+d[1], lr=r+2*d[0], lc=c+2*d[1];
         if(inside(mr,mc)&&inside(lr,lc)){
           var mid=b[idx(mr,mc)], land=b[idx(lr,lc)];
-          if(mid*v<0&&land===0)out.push({to:idx(lr,lc),cap:idx(mr,mc)});
+          if(mid*v<0&&land===0)out.push({from:i,to:idx(lr,lc),cap:idx(mr,mc)});
         }
       }
     });

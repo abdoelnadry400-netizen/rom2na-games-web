@@ -9825,6 +9825,130 @@ G.tawla={n:"طاولة الزهر",e:"🎲",d:"صعب",p:"من ٢ لاعبين",
 }};
 })();
 
+/* دومينو — ٢٨ حجر حقيقي (٠-٠ لـ ٦-٦)، سلسلة بنقط حقيقية، سحب وتمرير */
+(function(){
+var U=window.NGU, G=window.NG=window.NG||{};
+function ar(t){return String(t).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
+var PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function half(v,vertical){
+  var cells="";
+  for(var i=0;i<9;i++){
+    var on=PIPS[v].indexOf(i)>=0;
+    cells+="<span style='width:7px;height:7px;border-radius:50%;background:"+(on?"currentColor":"transparent")+"'></span>";
+  }
+  return "<div style='display:grid;grid-template-columns:repeat(3,7px);grid-template-rows:repeat(3,7px);gap:2px;place-items:center;color:#20242b'>"+cells+"</div>";
+}
+function tileHTML(t,vertical,clickable){
+  var bg="linear-gradient(160deg,#FBF8EF,#DED7C4)";
+  return "<div class='dm' data-t='"+t.join("-")+"' style='display:flex;flex-direction:"+(vertical?"column":"row")+";align-items:center;justify-content:center;gap:4px;padding:7px;border-radius:9px;background:"+bg+";border:1px solid rgba(0,0,0,.25);box-shadow:0 1px 2px rgba(0,0,0,.3);color:#20242b;cursor:"+(clickable?"pointer":"default")+"'>"+
+    half(t[0],vertical)+"<span style='width:"+(vertical?"14px":"1px")+";height:"+(vertical?"1px":"14px")+";background:rgba(0,0,0,.35)'></span>"+half(t[1],vertical)+"</div>";
+}
+
+G.domino={n:"دومينو",e:"🁣",d:"متوسط",p:"من ٢ لاعبين",play:function(el,g){
+  var deck=[], hand=[], bhand=[], chain=[], bone=[], turn="u", over=false, msg="", passes=0, score=[0,0];
+
+  function newGame(){
+    deck=[];
+    for(var a=0;a<=6;a++)for(var b=a;b<=6;b++)deck.push([a,b]);
+    deck=U.shuf(deck);
+    hand=deck.slice(0,7); bhand=deck.slice(7,14); bone=deck.slice(14);
+    chain=[]; turn="u"; over=false; passes=0; msg="دورك — العب حجر أو اسحب";
+    /* أول حجر: أعلى دبل */
+    var start=-1, best=-1;
+    hand.concat(bhand).forEach(function(t){ if(t[0]===t[1]&&t[0]>best){best=t[0]} });
+    if(best>=0){
+      var pick=null, who=null;
+      for(var i=0;i<hand.length;i++) if(hand[i][0]===best&&hand[i][1]===best){pick=hand[i];who="u";hand.splice(i,1);break}
+      if(!pick) for(var j=0;j<bhand.length;j++) if(bhand[j][0]===best&&bhand[j][1]===best){pick=bhand[j];who="b";bhand.splice(j,1);break}
+      if(pick){ chain=[pick]; turn=(who==="u")?"b":"u"; if(turn==="b")setTimeout(botTurn,700) }
+    }
+  }
+  function ends(){ if(!chain.length)return [null,null]; return [chain[0][0],chain[chain.length-1][1]] }
+  function fits(t){ if(!chain.length)return true; var e=ends(); return t.indexOf(e[0])>=0||t.indexOf(e[1])>=0 }
+  function place(who,t,side){
+    if(!chain.length){ chain=[t]; return }
+    var e=ends();
+    if(side==="l"){
+      if(t[1]===e[0]) chain.unshift(t);
+      else chain.unshift([t[1],t[0]]);
+    }else{
+      if(t[0]===e[1]) chain.push(t);
+      else chain.push([t[1],t[0]]);
+    }
+  }
+  function pipSum(arr){ var s=0; arr.forEach(function(t){s+=t[0]+t[1]}); return s }
+  function render(){
+    var e=ends();
+    var boardHTML=chain.length?chain.map(function(t){return tileHTML(t,false,false)}).join(""):"<span class='s'>البورد فاضي</span>";
+    var handHTML=hand.map(function(t,i){
+      var ok=fits(t);
+      return "<div style='opacity:"+(ok?1:.6)+"' data-i='"+i+"'>"+tileHTML(t,true,ok)+"</div>";
+    }).join("");
+    U.shell(el,
+      "<div class='ngbar'><span>حجرك <b>"+ar(hand.length)+"</b></span><i>—</i><span>الخصم <b>"+ar(bhand.length)+"</b></span><i>—</i><span>السحب <b>"+ar(bone.length)+"</b></span></div>"+
+      "<div class='ngcard' style='padding:12px'>"+
+        "<div class='s'>"+msg+"</div>"+
+        "<div style='display:flex;gap:4px;overflow-x:auto;padding:8px 2px;min-height:56px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:8px'>"+boardHTML+"</div>"+
+        "<div class='s'>"+(chain.length?("الأطراف: "+ar(e[0])+" و"+ar(e[1])):"")+"</div>"+
+        "<div style='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px'>"+handHTML+"</div>"+
+      "</div>"+
+      "<div class='ngbtn'><button id='dr'>اسحب حجر</button></div>");
+    el.querySelectorAll('[data-i]').forEach(function(w){
+      w.onclick=function(){ if(turn!=="u"||over)return; var i=+w.dataset.i; var t=hand[i]; if(!fits(t))return; playUser(i) };
+    });
+    var d=el.querySelector('#dr'); if(d)d.onclick=drawTile;
+  }
+  function playUser(i){
+    var t=hand[i], e=ends();
+    var side;
+    if(!chain.length) side="r";
+    else if(t.indexOf(e[0])>=0) side="l";
+    else side="r";
+    hand.splice(i,1); place("u",t,side); passes=0;
+    if(!hand.length)return finish("u");
+    if(!bhand.length)return finish("b");
+    turn="b"; msg="الخصم بيلعب…"; render(); setTimeout(botTurn,600);
+  }
+  function drawTile(){
+    if(turn!=="u"||over)return;
+    if(hand.some(fits)){ msg="عندك حجر ينفع — العبه"; render(); return }
+    if(!bone.length){ passes++; msg="مفيش حجر للسحب — الدور بيتحوّل"; render(); setTimeout(function(){ turn="b"; botTurn() },600); return }
+    hand.push(bone.pop()); msg="سحبت حجر"; render();
+  }
+  function botTurn(){
+    if(over)return;
+    var idx=-1;
+    for(var i=0;i<bhand.length;i++) if(fits(bhand[i])){ idx=i; break }
+    if(idx<0){
+      if(bone.length){ bhand.push(bone.pop()); return setTimeout(botTurn,450) }
+      passes++;
+      if(passes>=2)return blocked();
+      msg="الخصم عدّى"; turn="u"; render(); return;
+    }
+    var t=bhand[idx], e=ends();
+    var side=(t.indexOf(e[0])>=0)?"l":"r";
+    bhand.splice(idx,1); place("b",t,side); passes=0;
+    if(!bhand.length)return finish("b");
+    if(!hand.length)return finish("u");
+    turn="u"; msg="دورك"; render();
+  }
+  function blocked(){
+    var me=pipSum(hand), op=pipSum(bhand);
+    var w=(me<op)?"u":(op<me?"b":"u");
+    finish(w,true);
+  }
+  function finish(w,isBlock){
+    over=true;
+    var me=pipSum(hand), op=pipSum(bhand);
+    U.result(el,{big:w==="u"?"🏆":"😅",title:w==="u"?"كسبت الدومينو":"الخصم كسب",
+      sub:isBlock?"البورد اتقفل — الأقل نقط كسب":"خلصت أحجارك",
+      score:[{l:"نقطك",v:ar(me)},{l:"نقط الخصم",v:ar(op)},{l:"طول السلسلة",v:ar(chain.length)}],
+      again:function(){G.domino.play(el,g)}});
+  }
+  newGame(); render();
+}};
+})();
+
   var NG=window.NG||{};
   var MERGED={khmn:1,arsm:1,mthl:1,sraa:1,tswt:1,zkra:1,tbly:1,asla:1,lmma:1,thdy:1,rmdn:1};
   var KEYS=["khmn","arsm","mthl","sraa","tswt","zkra","tbly","asla","lmma","thdy","rmdn"];

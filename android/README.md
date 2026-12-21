@@ -6,14 +6,15 @@ fully offline with no browser chrome.
 - package: `com.rom2na.alfeen`
 - app label: «ألفين و٥٠٠»
 - minSdk 21, targetSdk 34, portrait, fullscreen (system bars hidden)
-- bundled page: `app/assets/alfeen.html` (the live build from
-  `preview/alfeen-v4-final.html` in this repo)
+- bundled page: `app/assets/alfeen.html` — نسخة حرفية (نفس البايتس) من
+  `preview/alfeen-v4-final.html`، والملفين بيتحدّثوا مع بعض في كل إصدار
 
-## Rebuild
+## إعادة البناء (Rebuild)
 
 ```bash
 cd android
-./build.sh ../../preview/alfeen-v4-final.html
+./build.sh                       # يبني من app/assets/alfeen.html المدمج
+./build.sh ../../preview/alfeen-v4-final.html   # أو ينسخ صفحة معيّنة الأول
 ```
 
 The first run downloads the Android command line tools + platform 34 + build-tools 34
@@ -33,7 +34,7 @@ outside the project and pass it to the build through environment variables:
 export ALFEEN_KS=/path/to/alfeen-release.keystore
 export ALFEEN_KS_ALIAS=alfeen
 read -rs ALFEEN_KS_PASS && export ALFEEN_KS_PASS   # يتكتب في الترمنال، مش في أي ملف
-./build.sh ../../preview/alfeen-v4-final.html
+./build.sh
 ```
 
 In CI the key comes from the repo secrets `ALFEEN_KEYSTORE_B64`,
